@@ -1,1216 +1,317 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ascot Aerial Photography | Premium Drone Services</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>ascotvisuals</title>
+    <meta name="description" content="Drone photography and film from Ascot, Berkshire. Property, video and survey work across the South East.">
+    <link rel="icon" type="image/png" href="favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="shortcut icon" type="image/x-icon" href="favicon.png">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --primary: #1a365d;
-            --secondary: #e2b979;
-            --accent: #4299e1;
-        }
-        
-        body {
-            font-family: 'Montserrat', sans-serif;
-            scroll-behavior: smooth;
-        }
-        
-        .heading-font {
-            font-family: 'Playfair Display', serif;
-        }
-        
-        .hero {
-            background: linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.4)), url('https://i.imgur.com/MNQ0IqA.jpeg');
-            background-size: cover;
-            background-position: center;
-            background-attachment: fixed;
-        }
-        
-        .service-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-        }
-        
-        .gallery-item {
-            transition: all 0.3s ease;
-        }
-        
-        .gallery-item:hover {
-            transform: scale(1.03);
-            z-index: 10;
-        }
-        
-        .video-item {
-            transition: all 0.3s ease;
-        }
-        
-        .video-item:hover {
-            transform: scale(1.02);
-            z-index: 10;
-        }
-        
-        .parallax {
-            background-attachment: fixed;
-            background-position: center;
-            background-repeat: no-repeat;
-            background-size: cover;
-        }
-        
-        .nav-link {
-            position: relative;
-        }
-        
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            width: 0;
-            height: 2px;
-            bottom: -2px;
-            left: 0;
-            background-color: var(--secondary);
-            transition: width 0.3s ease;
-        }
-        
-        .nav-link:hover::after {
-            width: 100%;
-        }
-        
-        .animate-in {
-            animation: fadeInUp 0.8s ease forwards;
-        }
-        
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
-        .delay-1 {
-            animation-delay: 0.2s;
-        }
-        
-        .delay-2 {
-            animation-delay: 0.4s;
-        }
-        
-        .delay-3 {
-            animation-delay: 0.6s;
-        }
-        
-        .delay-4 {
-            animation-delay: 0.8s;
-        }
-
-        /* Video overlay styles */
-        .video-container {
-            position: relative;
-            overflow: hidden;
-            border-radius: 0.5rem;
-        }
-
-        .video-overlay {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.6);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            opacity: 1;
-            transition: opacity 0.3s ease;
-            color: white;
-            padding: 1rem;
-            text-align: center;
-        }
-
-        .video-container:hover .video-overlay {
-            opacity: 0;
-        }
-
-        .video-container video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-        }
-
-        /* Play button for video */
-        .play-button {
-            width: 60px;
-            height: 60px;
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 50%;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin-bottom: 1rem;
-            transition: transform 0.3s ease;
-        }
-
-        .video-container:hover .play-button {
-            transform: scale(1.1);
-        }
-
-        <style>
-    .construction-banner {
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        background: linear-gradient(90deg, #f6d365 0%, #fda085 100%);
-        color: white;
-        text-align: center;
-        padding: 15px 0;
-        z-index: 1000;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        animation: pulse 2s infinite;
-    }
-
-    .construction-content {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 15px;
-        max-width: 1200px;
-        margin: 0 auto;
-        padding: 0 20px;
-    }
-
-    .construction-icon {
-        font-size: 24px;
-        animation: bounce 2s infinite;
-    }
-
-    .construction-text {
-        font-weight: 600;
-        font-size: 18px;
-        text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
-    }
-
-    .construction-close {
-        position: absolute;
-        right: 20px;
-        top: 50%;
-        transform: translateY(-50%);
-        background: rgba(255,255,255,0.3);
-        border: none;
-        color: white;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        cursor: pointer;
-        transition: all 0.3s ease;
-    }
-
-    .construction-close:hover {
-        background: rgba(255,255,255,0.5);
-    }
-
-    @keyframes pulse {
-        0% { transform: scale(1); }
-        50% { transform: scale(1.01); }
-        100% { transform: scale(1); }
-    }
-
-    @keyframes bounce {
-        0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
-        40% {transform: translateY(-10px);}
-        60% {transform: translateY(-5px);}
-    }
-
-    .progress-container {
-        width: 200px;
-        height: 10px;
-        background: rgba(255,255,255,0.3);
-        border-radius: 5px;
-        overflow: hidden;
-        margin-left: 20px;
-    }
-
-    .progress-bar {
-        height: 100%;
-        width: 65%;
-        background: white;
-        border-radius: 5px;
-        animation: progress 3s ease-in-out infinite;
-    }
-
-    @keyframes progress {
-        0% { width: 30%; }
-        50% { width: 80%; }
-        100% { width: 30%; }
-    }
-</style>
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
-<body class="bg-gray-50">
-    <!-- Navigation -->
-    <nav class="fixed w-full bg-white bg-opacity-90 shadow-sm z-50 transition-all duration-300">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-20 items-center">
-                <div class="flex-shrink-0 flex items-center">
-                    <a href="#" class="text-2xl font-bold text-gray-900 heading-font flex items-center">
-                        <i class="fas fa-drone-alt text-blue-600 mr-2"></i>
-                        <span class="text-blue-800">ASCOT</span><span class="text-yellow-600">AERIAL</span>
-                    </a>
-                </div>
-                <div class="hidden md:block">
-                    <div class="ml-10 flex items-center space-x-8">
-                        <a href="#home" class="nav-link text-gray-700 hover:text-blue-800 px-3 py-2 text-sm font-medium">Home</a>
-                        <a href="#services" class="nav-link text-gray-700 hover:text-blue-800 px-3 py-2 text-sm font-medium">Services</a>
-                        <a href="#gallery" class="nav-link text-gray-700 hover:text-blue-800 px-3 py-2 text-sm font-medium">Gallery</a>
-                        <a href="#videos" class="nav-link text-gray-700 hover:text-blue-800 px-3 py-2 text-sm font-medium">Videos</a>
-                        <a href="#about" class="nav-link text-gray-700 hover:text-blue-800 px-3 py-2 text-sm font-medium">About</a>
-                        <a href="#contact" class="nav-link text-gray-700 hover:text-blue-800 px-3 py-2 text-sm font-medium">Contact</a>
-                        <a href="#contact" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md font-medium transition duration-300 shadow-md hover:shadow-lg">
-                            Get a Quote
-                        </a>
-                    </div>
-                </div>
-                <div class="md:hidden">
-                    <button id="mobile-menu-button" class="text-gray-700 hover:text-blue-800 focus:outline-none">
-                        <i class="fas fa-bars text-2xl"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Mobile menu -->
-        <div id="mobile-menu" class="hidden md:hidden bg-white shadow-lg">
-            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
-                <a href="#home" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-blue-800 hover:bg-gray-50">Home</a>
-                <a href="#services" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-blue-800 hover:bg-gray-50">Services</a>
-                <a href="#gallery" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-blue-800 hover:bg-gray-50">Gallery</a>
-                <a href="#videos" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-blue-800 hover:bg-gray-50">Videos</a>
-                <a href="#about" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-blue-800 hover:bg-gray-50">About</a>
-                <a href="#contact" class="block px-3 py-2 text-base font-medium text-gray-700 hover:text-blue-800 hover:bg-gray-50">Contact</a>
-                <a href="#contact" class="block w-full text-center bg-blue-600 text-white px-6 py-2 rounded-md font-medium mt-2">
-                    Get a Quote
-                </a>
-            </div>
-        </div>
-    </nav>
+<body>
 
-    <!-- Hero Section -->
-    <section id="home" class="hero min-h-screen flex items-center justify-center text-white pt-20">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
-            <h1 class="text-4xl md:text-6xl font-bold mb-6 heading-font animate-in">
-                Elevate Your Perspective
-            </h1>
-            <p class="text-xl md:text-2xl mb-10 max-w-3xl mx-auto animate-in delay-1">
-                Professional aerial photography and videography services capturing stunning views from above.
-            </p>
-            <div class="flex flex-col sm:flex-row justify-center gap-4 animate-in delay-2">
-                <a href="#services" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg">
-                    Our Services
-                </a>
-                <a href="#contact" class="bg-transparent hover:bg-white hover:text-blue-800 text-white border-2 border-white px-8 py-3 rounded-md font-medium text-lg transition duration-300">
-                    Contact Us
-                </a>
-            </div>
-            <div class="mt-20 animate-in delay-3">
-                <a href="#services" class="text-white hover:text-blue-200 transition duration-300 flex flex-col items-center">
-                    <span class="mb-2">Explore More</span>
-                    <i class="fas fa-chevron-down text-xl animate-bounce"></i>
-                </a>
-            </div>
-        </div>
-    </section>
+    <header class="site-header" id="top">
+        <a href="#top" class="wordmark">ascotvisuals</a>
+        <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <nav id="site-nav" class="site-nav">
+            <a href="#work">Work</a>
+            <a href="#film">Film</a>
+            <a href="#services">Services</a>
+            <a href="#about">About</a>
+            <a href="#contact" class="nav-cta">Get a quote</a>
+        </nav>
+    </header>
 
-    <!-- Services Section -->
-    <section id="services" class="py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4 heading-font animate-in">
-                    Our Professional Services
-                </h2>
-                <div class="w-20 h-1 bg-yellow-500 mx-auto mb-6 animate-in delay-1"></div>
-                <p class="text-lg text-gray-600 max-w-3xl mx-auto animate-in delay-2">
-                    We offer a comprehensive range of aerial photography and videography services tailored to your specific needs.
-                </p>
+    <main>
+        <!-- Hero -->
+        <section class="hero">
+            <img src="images/hero-lake-district.jpg" alt="" class="hero-img">
+            <div class="hero-inner">
+                <p class="mono hero-coords">51.41° N &nbsp;0.68° W</p>
+                <h1>Drone photography &amp; film,<br>shot from Ascot.</h1>
+                <p class="hero-sub">Property, events, construction and landscapes across Berkshire and the South East, plus anywhere else you need us.</p>
+                <a href="#contact" class="link-arrow light">Tell us about your project</a>
             </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <!-- Service 1 -->
-                <div class="service-card bg-white rounded-lg overflow-hidden shadow-md transition-all duration-300 hover:shadow-xl border border-gray-100 animate-in delay-1">
-                    <div class="h-48 bg-blue-50 flex items-center justify-center text-blue-600">
-                        <i class="fas fa-home text-6xl"></i>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="text-xl font-bold text-gray-900 mb-3 heading-font">Real Estate Photography</h3>
-                        <p class="text-gray-600 mb-4">
-                            Showcase properties from unique aerial perspectives that highlight their best features and surroundings.
-                        </p>
-                        <ul class="text-gray-600 space-y-2 mb-6">
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> High-resolution images</li>
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> Virtual tours</li>
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> 360° panoramas</li>
-                        </ul>
-                        <a href="#contact" class="text-blue-600 font-medium hover:text-blue-800 flex items-center">
-                            Learn more <i class="fas fa-arrow-right ml-2"></i>
-                        </a>
-                    </div>
-                </div>
-                
-                <!-- Service 2 -->
-                <div class="service-card bg-white rounded-lg overflow-hidden shadow-md transition-all duration-300 hover:shadow-xl border border-gray-100 animate-in delay-2">
-                    <div class="h-48 bg-blue-50 flex items-center justify-center text-blue-600">
-                        <i class="fas fa-film text-6xl"></i>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="text-xl font-bold text-gray-900 mb-3 heading-font">Aerial Videography</h3>
-                        <p class="text-gray-600 mb-4">
-                            Cinematic drone footage for commercials, events, and promotional content that tells your story from above.
-                        </p>
-                        <ul class="text-gray-600 space-y-2 mb-6">
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> 4K resolution</li>
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> Smooth cinematic shots</li>
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> Professional editing</li>
-                        </ul>
-                        <a href="#contact" class="text-blue-600 font-medium hover:text-blue-800 flex items-center">
-                            Learn more <i class="fas fa-arrow-right ml-2"></i>
-                        </a>
-                    </div>
-                </div>
-                
-                <!-- Service 3 -->
-                <div class="service-card bg-white rounded-lg overflow-hidden shadow-md transition-all duration-300 hover:shadow-xl border border-gray-100 animate-in delay-3">
-                    <div class="h-48 bg-blue-50 flex items-center justify-center text-blue-600">
-                        <i class="fas fa-map-marked-alt text-6xl"></i>
-                    </div>
-                    <div class="p-6">
-                        <h3 class="text-xl font-bold text-gray-900 mb-3 heading-font">Survey & Mapping</h3>
-                        <p class="text-gray-600 mb-4">
-                            Accurate aerial surveys and 3D mapping for construction, agriculture, and land development projects.
-                        </p>
-                        <ul class="text-gray-600 space-y-2 mb-6">
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> Orthomosaic maps</li>
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> Volume calculations</li>
-                            <li class="flex items-center"><i class="fas fa-check-circle text-green-500 mr-2"></i> Topographic surveys</li>
-                        </ul>
-                        <a href="#contact" class="text-blue-600 font-medium hover:text-blue-800 flex items-center">
-                            Learn more <i class="fas fa-arrow-right ml-2"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="text-center mt-16 animate-in delay-4">
-                <a href="#contact" class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg">
-                    Get a Custom Quote <i class="fas fa-paper-plane ml-2"></i>
-                </a>
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Parallax Section -->
-    <section class="parallax h-96 flex items-center justify-center" style="background-image: url('https://i.imgur.com/AWgsHt5.jpeg');">
-        <div class="text-center px-4">
-            <h2 class="text-3xl md:text-4xl font-bold text-white mb-6 heading-font">
-                Capturing the World From New Heights
-            </h2>
-            <p class="text-xl text-white max-w-3xl mx-auto mb-8">
-                Our drone technology allows us to get perspectives that were previously impossible or prohibitively expensive.
-            </p>
-            <a href="#gallery" class="bg-white text-blue-800 hover:bg-blue-50 px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg">
-                View Our Gallery
-            </a>
-        </div>
-    </section>
+        <!-- Work -->
+        <section id="work" class="section">
+            <div class="section-head">
+                <h2>Recent work</h2>
+                <p class="mono">Stills / 2024–25</p>
+            </div>
 
-    <!-- Gallery Section -->
-    <section id="gallery" class="py-20 bg-gray-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4 heading-font">
-                    Our Aerial Portfolio
-                </h2>
-                <div class="w-20 h-1 bg-yellow-500 mx-auto mb-6"></div>
-                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
-                    Explore our collection of stunning aerial photographs and videos from various projects.
-                </p>
+            <div class="work-grid">
+                <figure class="w-large">
+                    <img src="images/countryside-path.jpg" alt="A winding path beside a drystone wall, seen from directly above" loading="lazy">
+                    <figcaption><span>Countryside</span><span class="mono">UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/uffington-castle.jpg" alt="Uffington Castle hill fort surrounded by green and yellow fields" loading="lazy">
+                    <figcaption><span>Hill fort</span><span class="mono">Uffington, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/scottish-coast.jpg" alt="A white sand beach and turquoise water on the Scottish coast" loading="lazy">
+                    <figcaption><span>Beach</span><span class="mono">Scotland, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/chalk-horse.jpg" alt="The Uffington White Horse chalk figure from above" loading="lazy">
+                    <figcaption><span>Chalk horse</span><span class="mono">Uffington, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/bangkok-skyline.jpg" alt="Bangkok skyline" loading="lazy">
+                    <figcaption><span>Skyline</span><span class="mono">Bangkok, TH</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/bangkok-temple.jpg" alt="A temple in Bangkok from above" loading="lazy">
+                    <figcaption><span>Temple</span><span class="mono">Bangkok, TH</span></figcaption>
+                </figure>
             </div>
-            
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                <!-- Gallery items will be added here -->
-                <div class="gallery-item relative overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-all duration-300">
-                    <img src="https://i.imgur.com/kUvMeFw.jpeg" alt="Bangkok, Thailand" class="w-full h-64 object-cover">
-                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition duration-300">
-                        <div class="text-white text-center p-4">
-                            <h3 class="text-xl font-bold mb-2 heading-font">City Skyline</h3>
-                            <p class="text-sm">Bangkok, Thailand</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="gallery-item relative overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-all duration-300">
-                    <img src="https://i.imgur.com/ZqKsBuC.jpeg" alt="Aerial view of a landscape" class="w-full h-64 object-cover">
-                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition duration-300">
-                        <div class="text-white text-center p-4">
-                            <h3 class="text-xl font-bold mb-2 heading-font">Countryside</h3>
-                            <p class="text-sm">Lake district, UK</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="gallery-item relative overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-all duration-300">
-                    <img src="https://i.imgur.com/vSVg0Uj.jpeg" alt="Aerial view of a city" class="w-full h-64 object-cover">
-                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition duration-300">
-                        <div class="text-white text-center p-4">
-                            <h3 class="text-xl font-bold mb-2 heading-font">Church</h3>
-                            <p class="text-sm">Reading, UK</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="gallery-item relative overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-all duration-300">
-                    <img src="https://i.imgur.com/jncwtpB.jpeg" alt="Aerial view of a construction site" class="w-full h-64 object-cover">
-                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition duration-300">
-                        <div class="text-white text-center p-4">
-                            <h3 class="text-xl font-bold mb-2 heading-font">Racecourse</h3>
-                            <p class="text-sm">Ascot, UK</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="gallery-item relative overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-all duration-300">
-                    <img src="https://i.imgur.com/jLqW8kW.jpeg" alt="Aerial view of a golf course" class="w-full h-64 object-cover">
-                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition duration-300">
-                        <div class="text-white text-center p-4">
-                            <h3 class="text-xl font-bold mb-2 heading-font">Temple</h3>
-                            <p class="text-sm">Bangkok, Thailand</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="gallery-item relative overflow-hidden rounded-lg shadow-md hover:shadow-xl transition-all duration-300">
-                    <img src="https://i.imgur.com/KTIhttg.jpeg" alt="Uffington white horse" class="w-full h-64 object-cover">
-                    <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 hover:opacity-100 transition duration-300">
-                        <div class="text-white text-center p-4">
-                            <h3 class="text-xl font-bold mb-2 heading-font">Chalk Horse</h3>
-                            <p class="text-sm">Uffington, UK</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="text-center mt-12">
-                <a href="https://www.example.com" target="_blank" rel="noopener noreferrer">
-                    <button id="view-portfolio" class="inline-flex items-center bg-yellow-500 hover:bg-yellow-600 text-white px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg mr-4">
-                      View Full Portfolio <i class="fas fa-images ml-2"></i>
-                    </button>
-                  </a> 
-                <a href="#contact" class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg">
-                    Request Custom Shoot <i class="fas fa-camera ml-2"></i>
-                </a>
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Video Showcase Section -->
-    <section id="videos" class="py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4 heading-font">
-                    Aerial Video Showcase
-                </h2>
-                <div class="w-20 h-1 bg-yellow-500 mx-auto mb-6"></div>
-                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
-                    Watch our stunning aerial video clips showcasing our capabilities and previous work.
-                </p>
+        <!-- Ground level -->
+        <section id="ground" class="section section-tight">
+            <div class="section-head">
+                <h2>On the ground</h2>
+                <p class="mono">Street, product &amp; client stills</p>
             </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <!-- Video 1 -->
-                <div class="video-item relative overflow-hidden rounded-lg shadow-lg transition-all duration-300">
-                    <div class="video-container aspect-w-16 aspect-h-9">
-                        <video loop muted playsinline preload="metadata" poster="">
-                            <source src="https://ia601804.us.archive.org/8/items/0306_20250505/0306.mp4" type="video/mp4">
-                        </video>
-                        <div class="video-overlay">
-                            <div class="play-button">
-                                <i class="fas fa-play text-white text-xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold mb-2 heading-font">GWR train</h3>
-                            <p class="text-sm">Dorking, UK</p>
-                            <p class="text-xs mt-2">Hover to play</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Video 2 -->
-                <div class="video-item relative overflow-hidden rounded-lg shadow-lg transition-all duration-300">
-                    <div class="video-container aspect-w-16 aspect-h-9">
-                        <video loop muted playsinline preload="metadata" poster="">
-                            <source src="https://ia601301.us.archive.org/12/items/0330_20250505/0330.mp4" type="video/mp4">
-                        </video>
-                        <div class="video-overlay">
-                            <div class="play-button">
-                                <i class="fas fa-play text-white text-xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold mb-2 heading-font">Intersection</h3>
-                            <p class="text-sm">Reading, UK</p>
-                            <p class="text-xs mt-2">Hover to play</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Video 3 -->
-                <div class="video-item relative overflow-hidden rounded-lg shadow-lg transition-all duration-300">
-                    <div class="video-container aspect-w-16 aspect-h-9">
-                        <video loop muted playsinline preload="metadata" poster="">
-                            <source src="https://ia801502.us.archive.org/24/items/0333_20250505/0333.mp4" type="video/mp4">
-                        </video>
-                        <div class="video-overlay">
-                            <div class="play-button">
-                                <i class="fas fa-play text-white text-xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold mb-2 heading-font">Chalk Horse</h3>
-                            <p class="text-sm">Uffington, UK</p>
-                            <p class="text-xs mt-2">Hover to play</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Video 4 -->
-                <div class="video-item relative overflow-hidden rounded-lg shadow-lg transition-all duration-300">
-                    <div class="video-container aspect-w-16 aspect-h-9">
-                        <video loop muted playsinline preload="metadata" poster="">
-                            <source src="https://ia601205.us.archive.org/13/items/0505_20250505_20250505/0505.mp4" type="video/mp4">
-                        </video>
-                        <div class="video-overlay">
-                            <div class="play-button">
-                                <i class="fas fa-play text-white text-xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold mb-2 heading-font">Temple</h3>
-                            <p class="text-sm">Bangkok, Thailand</p>
-                            <p class="text-xs mt-2">Hover to play</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Video 5 -->
-                <div class="video-item relative overflow-hidden rounded-lg shadow-lg transition-all duration-300">
-                    <div class="video-container aspect-w-16 aspect-h-9">
-                        <video loop muted playsinline preload="metadata" poster="">
-                            <source src="https://ia601609.us.archive.org/4/items/0506_20250505/0506.mp4" type="video/mp4">
-                        </video>
-                        <div class="video-overlay">
-                            <div class="play-button">
-                                <i class="fas fa-play text-white text-xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold mb-2 heading-font">Conrad Tower</h3>
-                            <p class="text-sm">Bangkok, Thailand</p>
-                            <p class="text-xs mt-2">Hover to play</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Video 6 -->
-                <div class="video-item relative overflow-hidden rounded-lg shadow-lg transition-all duration-300">
-                    <div class="video-container aspect-w-16 aspect-h-9">
-                        <video loop muted playsinline preload="metadata" poster="">
-                            <source src="https://ia801206.us.archive.org/13/items/0507_20250505/0507.mp4" type="video/mp4">
-                        </video>
-                        <div class="video-overlay">
-                            <div class="play-button">
-                                <i class="fas fa-play text-white text-xl"></i>
-                            </div>
-                            <h3 class="text-xl font-bold mb-2 heading-font">Long tail boat</h3>
-                            <p class="text-sm">Bangkok, Thailand</p>
-                            <p class="text-xs mt-2">Hover to play</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <div class="text-center mt-12">
-                <a href="https://www.example.com" target="_blank" rel="noopener noreferrer">
-                    <button id="view-portfolio" class="inline-flex items-center bg-yellow-500 hover:bg-yellow-600 text-white px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg mr-4">
-                      View Full Portfolio <i class="fas fa-images ml-2"></i>
-                    </button>
-                  </a>                  
-                <a href="#contact" class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-md font-medium text-lg transition duration-300 shadow-md hover:shadow-lg">
-                    Request Video Services <i class="fas fa-video ml-2"></i>
-                </a>
-            </div>
-        </div>
-    </section>
 
-    <!-- About Section -->
-    <section id="about" class="py-20 bg-gray-100">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex flex-col lg:flex-row items-center">
-                <div class="lg:w-1/2 mb-12 lg:mb-0 lg:pr-12">
-                    <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-6 heading-font">
-                        About Ascot Aerial Photography
-                    </h2>
-                    <div class="w-20 h-1 bg-yellow-500 mb-6"></div>
-                    <p class="text-gray-600 mb-6">
-                        Founded in 2024, Ascot Aerial Photography has established itself as a premier provider of drone photography and videography services across Berkshire and the surrounding areas.
-                    </p>
-                    <p class="text-gray-600 mb-6">
-                        Our team of CAA-certified drone pilots combines technical expertise with creative vision to deliver stunning aerial imagery for a wide range of applications.
-                    </p>
-                    <div class="space-y-4">
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 bg-blue-100 p-2 rounded-full text-blue-600">
-                                <i class="fas fa-certificate text-lg"></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-lg font-medium text-gray-900">Fully Licensed & Insured</h3>
-                                <p class="text-gray-600">All our operations are CAA-approved with full public liability insurance.</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 bg-blue-100 p-2 rounded-full text-blue-600">
-                                <i class="fas fa-trophy text-lg"></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-lg font-medium text-gray-900">Cutting-Edge Equipment</h3>
-                                <p class="text-gray-600">We use the latest drone technology with 4K cameras and advanced stabilization.</p>
-                            </div>
-                        </div>
-                        <div class="flex items-start">
-                            <div class="flex-shrink-0 bg-blue-100 p-2 rounded-full text-blue-600">
-                                <i class="fas fa-users text-lg"></i>
-                            </div>
-                            <div class="ml-4">
-                                <h3 class="text-lg font-medium text-gray-900">Experienced Team</h3>
-                                <p class="text-gray-600">Our pilots have hundreds of hours of flight experience across diverse projects.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <div class="lg:w-1/2 relative">
-                    <div class="relative rounded-lg overflow-hidden shadow-xl">
-                        <img src="https://images.unsplash.com/photo-1518621736915-f3b1c41bfd00?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2073&q=80" alt="Drone pilot at work" class="w-full h-auto">
-                        <div class="absolute inset-0 bg-blue-800 bg-opacity-20"></div>
-                    </div>
-                    <div class="absolute -bottom-6 -left-6 bg-white p-6 shadow-lg rounded-lg w-3/4 z-10">
-                        <h3 class="text-xl font-bold text-gray-900 mb-2 heading-font">Our Mission</h3>
-                        <p class="text-gray-600">
-                            To provide innovative aerial solutions that help our clients see their projects from a new perspective and achieve their goals.
-                        </p>
-                    </div>
-                </div>
+            <div class="ground-grid">
+                <figure>
+                    <img src="images/shard-day.jpg" alt="Looking up the glass facade of The Shard under grey clouds" loading="lazy">
+                    <figcaption><span>The Shard</span><span class="mono">London, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/shard-night.jpg" alt="The Shard against a deep blue night sky, framed by tree branches" loading="lazy">
+                    <figcaption><span>The Shard at night</span><span class="mono">London, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/national-rail.jpg" alt="Glowing red National Rail sign on a brick station wall at night" loading="lazy">
+                    <figcaption><span>National Rail</span><span class="mono">London, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <img src="images/village-barbers.jpg" alt="Close-up of a barber cutting hair with comb and scissors" loading="lazy">
+                    <figcaption><span>Village Barbers</span><span class="mono">Sunninghill, UK</span></figcaption>
+                </figure>
+                <figure class="g-wide">
+                    <img src="images/citroen-ds.jpg" alt="Maroon classic Citroën DS in a white gallery space" loading="lazy">
+                    <figcaption><span>Citroën DS</span><span class="mono">London, UK</span></figcaption>
+                </figure>
+                <figure class="g-wide">
+                    <img src="images/vinegar-yard.jpg" alt="Graffiti-covered train carriage with giant ant sculptures at Vinegar Yard" loading="lazy">
+                    <figcaption><span>Vinegar Yard</span><span class="mono">London, UK</span></figcaption>
+                </figure>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Testimonials Section -->
-    <section class="py-20 bg-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4 heading-font">
-                    What Our Clients Say
-                </h2>
-                <div class="w-20 h-1 bg-yellow-500 mx-auto mb-6"></div>
-                <p class="text-lg text-gray-600 max-w-3xl mx-auto">
-                    Don't just take our word for it - here's what our clients have to say about our services.
-                </p>
+        <!-- Film -->
+        <section id="film" class="section section-dark">
+            <div class="section-head">
+                <h2>Film</h2>
+                <p class="mono">4K / clips play as you scroll</p>
             </div>
-            
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                <!-- Testimonial 1 -->
-                <div class="bg-white p-8 rounded-lg shadow-md">
-                    <div class="flex items-center mb-4">
-                        <div class="text-yellow-500 mr-2">
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                        </div>
-                    </div>
-                    <p class="text-gray-600 mb-6 italic">
-                        "The aerial footage Ascot Aerial provided for our luxury development was exceptional. It perfectly showcased the property and surrounding area, helping us secure several pre-sales."
-                    </p>
-                    <div class="flex items-center">
-                        <div class="bg-blue-100 text-blue-800 rounded-full w-12 h-12 flex items-center justify-center font-bold mr-4">
-                            JD
-                        </div>
-                        <div>
-                            <h4 class="font-bold text-gray-900">James Dawson</h4>
-                            <p class="text-gray-500 text-sm">Property Developer</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Testimonial 2 -->
-                <div class="bg-white p-8 rounded-lg shadow-md">
-                    <div class="flex items-center mb-4">
-                        <div class="text-yellow-500 mr-2">
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                        </div>
-                    </div>
-                    <p class="text-gray-600 mb-6 italic">
-                        "We've used Ascot Aerial for multiple golf tournaments. Their drone footage adds incredible production value to our broadcasts and promotional materials."
-                    </p>
-                    <div class="flex items-center">
-                        <div class="bg-blue-100 text-blue-800 rounded-full w-12 h-12 flex items-center justify-center font-bold mr-4">
-                            SG
-                        </div>
-                        <div>
-                            <h4 class="font-bold text-gray-900">Sarah Green</h4>
-                            <p class="text-gray-500 text-sm">Event Director</p>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- Testimonial 3 -->
-                <div class="bg-white p-8 rounded-lg shadow-md">
-                    <div class="flex items-center mb-4">
-                        <div class="text-yellow-500 mr-2">
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                            <i class="fas fa-star"></i>
-                        </div>
-                    </div>
-                    <p class="text-gray-600 mb-6 italic">
-                        "The survey data provided was accurate and delivered ahead of schedule. It saved us significant time and money on our construction project."
-                    </p>
-                    <div class="flex items-center">
-                        <div class="bg-blue-100 text-blue-800 rounded-full w-12 h-12 flex items-center justify-center font-bold mr-4">
-                            MR
-                        </div>
-                        <div>
-                            <h4 class="font-bold text-gray-900">Michael Roberts</h4>
-                            <p class="text-gray-500 text-sm">Construction Manager</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
 
-    <!-- Contact Section -->
-    <section id="contact" class="py-20 bg-blue-800 text-white">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="text-center mb-16">
-                <h2 class="text-3xl md:text-4xl font-bold mb-4 heading-font">
-                    Get In Touch
-                </h2>
-                <div class="w-20 h-1 bg-yellow-500 mx-auto mb-6"></div>
-                <p class="text-xl max-w-3xl mx-auto">
-                    Ready to discuss your aerial photography needs? Contact us today for a free consultation.
-                </p>
+            <div class="film-grid">
+                <figure class="f-wide">
+                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0306_20250505/0306.mp4"></video>
+                    <figcaption><span>GWR train</span><span class="mono">Dorking, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0330_20250505/0330.mp4"></video>
+                    <figcaption><span>Intersection</span><span class="mono">Reading, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0333_20250505/0333.mp4"></video>
+                    <figcaption><span>Chalk horse</span><span class="mono">Uffington, UK</span></figcaption>
+                </figure>
+                <figure>
+                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0505_20250505_20250505/0505.mp4"></video>
+                    <figcaption><span>Temple</span><span class="mono">Bangkok, TH</span></figcaption>
+                </figure>
+                <figure>
+                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0506_20250505/0506.mp4"></video>
+                    <figcaption><span>Conrad Tower</span><span class="mono">Bangkok, TH</span></figcaption>
+                </figure>
+                <figure>
+                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0507_20250505/0507.mp4"></video>
+                    <figcaption><span>Long-tail boat</span><span class="mono">Bangkok, TH</span></figcaption>
+                </figure>
             </div>
-            
-            <div class="flex flex-col lg:flex-row gap-12">
-                <div class="lg:w-1/2">
-                    <form id="contact-form" class="space-y-6">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div>
-                                <label for="name" class="block text-sm font-medium mb-1">Name *</label>
-                                <input type="text" id="name" name="name" required class="w-full px-4 py-3 rounded-md bg-blue-700 border border-blue-600 focus:border-yellow-500 focus:ring-yellow-500 text-white placeholder-blue-300">
-                            </div>
-                            <div>
-                                <label for="email" class="block text-sm font-medium mb-1">Email *</label>
-                                <input type="email" id="email" name="email" required class="w-full px-4 py-3 rounded-md bg-blue-700 border border-blue-600 focus:border-yellow-500 focus:ring-yellow-500 text-white placeholder-blue-300">
-                            </div>
-                        </div>
-                        <div>
-                            <label for="phone" class="block text-sm font-medium mb-1">Phone</label>
-                            <input type="tel" id="phone" name="phone" class="w-full px-4 py-3 rounded-md bg-blue-700 border border-blue-600 focus:border-yellow-500 focus:ring-yellow-500 text-white placeholder-blue-300">
-                        </div>
-                        <div>
-                            <label for="service" class="block text-sm font-medium mb-1">Service Interested In</label>
-                            <select id="service" name="service" class="w-full px-4 py-3 rounded-md bg-blue-700 border border-blue-600 focus:border-yellow-500 focus:ring-yellow-500 text-white">
-                                <option value="">Select a service</option>
-                                <option value="real-estate">Real Estate Photography</option>
-                                <option value="videography">Aerial Videography</option>
-                                <option value="survey">Survey & Mapping</option>
-                                <option value="event">Event Coverage</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label for="message" class="block text-sm font-medium mb-1">Message *</label>
-                            <textarea id="message" name="message" rows="5" required class="w-full px-4 py-3 rounded-md bg-blue-700 border border-blue-600 focus:border-yellow-500 focus:ring-yellow-500 text-white placeholder-blue-300"></textarea>
-                        </div>
-                        <div>
-                            <button type="submit" class="w-full bg-yellow-500 hover:bg-yellow-600 text-blue-900 font-bold py-3 px-6 rounded-md transition duration-300 shadow-md hover:shadow-lg">
-                                Send Message <i class="fas fa-paper-plane ml-2"></i>
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                
-                <div class="lg:w-1/2">
-                    <div class="bg-blue-700 p-8 rounded-lg h-full">
-                        <h3 class="text-2xl font-bold mb-6 heading-font">Contact Information</h3>
-                        
-                        <div class="space-y-6">
-                            <div class="flex items-start">
-                                <div class="flex-shrink-0 bg-blue-600 p-3 rounded-full text-yellow-500">
-                                    <i class="fas fa-map-marker-alt text-lg"></i>
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="font-medium text-lg">Our Location</h4>
-                                    <p class="text-blue-200">Ascot, Berkshire, United Kingdom</p>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-start">
-                                <div class="flex-shrink-0 bg-blue-600 p-3 rounded-full text-yellow-500">
-                                    <i class="fas fa-envelope text-lg"></i>
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="font-medium text-lg">Email Us</h4>
-                                    <p class="text-blue-200">info@ascotaerialphotography.co.uk</p>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-start">
-                                <div class="flex-shrink-0 bg-blue-600 p-3 rounded-full text-yellow-500">
-                                    <i class="fas fa-phone-alt text-lg"></i>
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="font-medium text-lg">Call Us</h4>
-                                    <p class="text-blue-200">+44 (0)1234 567890</p>
-                                </div>
-                            </div>
-                            
-                            <div class="flex items-start">
-                                <div class="flex-shrink-0 bg-blue-600 p-3 rounded-full text-yellow-500">
-                                    <i class="fas fa-clock text-lg"></i>
-                                </div>
-                                <div class="ml-4">
-                                    <h4 class="font-medium text-lg">Working Hours</h4>
-                                    <p class="text-blue-200">Monday - Friday: 9am - 6pm</p>
-                                    <p class="text-blue-200">Weekends: By appointment</p>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div class="mt-8">
-                            <h4 class="font-medium text-lg mb-4">Follow Us</h4>
-                            <div class="flex space-x-4">
-                                <a href="#" class="bg-blue-600 hover:bg-blue-500 w-10 h-10 rounded-full flex items-center justify-center transition duration-300">
-                                    <i class="fab fa-facebook-f"></i>
-                                </a>
-                                <a href="#" class="bg-blue-600 hover:bg-blue-500 w-10 h-10 rounded-full flex items-center justify-center transition duration-300">
-                                    <i class="fab fa-instagram"></i>
-                                </a>
-                                <a href="#" class="bg-blue-600 hover:bg-blue-500 w-10 h-10 rounded-full flex items-center justify-center transition duration-300">
-                                    <i class="fab fa-linkedin-in"></i>
-                                </a>
-                                <a href="#" class="bg-blue-600 hover:bg-blue-500 w-10 h-10 rounded-full flex items-center justify-center transition duration-300">
-                                    <i class="fab fa-youtube"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Footer -->
-    <footer class="bg-gray-900 text-white py-12">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
-                <div>
-                    <h3 class="text-xl font-bold mb-4 heading-font">Ascot Aerial Photography</h3>
-                    <p class="text-gray-400">
-                        Professional aerial photography and videography services serving Berkshire and beyond.
-                    </p>
-                </div>
-                
-                <div>
-                    <h4 class="text-lg font-semibold mb-4 heading-font">Services</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#" class="hover:text-yellow-500 transition duration-300">Real Estate</a></li>
-                        <li><a href="#" class="hover:text-yellow-500 transition duration-300">Aerial Videography</a></li>
-                        <li><a href="#" class="hover:text-yellow-500 transition duration-300">Survey & Mapping</a></li>
-                        <li><a href="#" class="hover:text-yellow-500 transition duration-300">Event Coverage</a></li>
-                        <li><a href="#" class="hover:text-yellow-500 transition duration-300">Construction</a></li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h4 class="text-lg font-semibold mb-4 heading-font">Quick Links</h4>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#home" class="hover:text-yellow-500 transition duration-300">Home</a></li>
-                        <li><a href="#services" class="hover:text-yellow-500 transition duration-300">Services</a></li>
-                        <li><a href="#gallery" class="hover:text-yellow-500 transition duration-300">Gallery</a></li>
-                        <li><a href="#videos" class="hover:text-yellow-500 transition duration-300">Videos</a></li>
-                        <li><a href="#about" class="hover:text-yellow-500 transition duration-300">About</a></li>
-                        <li><a href="#contact" class="hover:text-yellow-500 transition duration-300">Contact</a></li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h4 class="text-lg font-semibold mb-4 heading-font">Newsletter</h4>
-                    <p class="text-gray-400 mb-4">
-                        Subscribe to our newsletter for the latest updates and offers.
-                    </p>
-                    <form class="flex">
-                        <input type="email" placeholder="Your email" class="px-4 py-2 rounded-l-md w-full text-gray-900 focus:outline-none focus:ring-2 focus:ring-yellow-500">
-                        <button type="submit" class="bg-yellow-500 hover:bg-yellow-600 text-gray-900 px-4 py-2 rounded-r-md font-medium transition duration-300">
-                            <i class="fas fa-paper-plane"></i>
-                        </button>
-                    </form>
-                </div>
-            
-            <div class="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
-                <p class="text-gray-400 text-sm mb-4 md:mb-0">
-                    &copy; 2025 Ascot Aerial Photography. All rights reserved.
-                </p>
-                <div class="flex space-x-6">
-                    <a href="#" class="text-gray-400 hover:text-yellow-500 transition duration-300 text-sm">Privacy Policy</a>
-                    <a href="#" class="text-gray-400 hover:text-yellow-500 transition duration-300 text-sm">Terms of Service</a>
-                    <a href="#" class="text-gray-400 hover:text-yellow-500 transition duration-300 text-sm">Cookie Policy</a>
-                </div>
+        <!-- Services -->
+        <section id="services" class="section">
+            <div class="section-head">
+                <h2>What we do</h2>
             </div>
-        </div>
+
+            <ol class="services">
+                <li>
+                    <span class="mono num">01</span>
+                    <h3>Property</h3>
+                    <p>Stills and short video that show a home or development in context: the plot, the garden, the views, the walk to the station. Ready for Rightmove, brochures and social.</p>
+                </li>
+                <li>
+                    <span class="mono num">02</span>
+                    <h3>Film</h3>
+                    <p>Aerial footage for adverts, events and promos, shot in 4K. We can hand over raw clips for your editor or deliver a finished cut.</p>
+                </li>
+                <li>
+                    <span class="mono num">03</span>
+                    <h3>Survey &amp; mapping</h3>
+                    <p>Orthomosaics, progress photos and volume measurements for construction, farms and land development. Repeat flights from the same points so you can compare over time.</p>
+                </li>
+            </ol>
+        </section>
+
+        <!-- About -->
+        <section id="about" class="section about">
+            <img src="images/coast.jpg" alt="Rocky coastline meeting the sea" loading="lazy" class="about-img">
+            <div class="about-text">
+                <h2>About</h2>
+                <p class="lede">ascotvisuals is a small drone studio set up in 2024, based a few minutes from the racecourse.</p>
+                <p>We fly CAA-certified and fully insured, and we handle the planning (airspace checks, permissions, site risk assessments) so you don't have to. Most jobs are in Berkshire, Surrey and Oxfordshire, but we travel.</p>
+                <dl class="facts">
+                    <div><dt class="mono">Based</dt><dd>Ascot, Berkshire</dd></div>
+                    <div><dt class="mono">Licensing</dt><dd>CAA-certified pilots</dd></div>
+                    <div><dt class="mono">Insurance</dt><dd>Public liability cover</dd></div>
+                    <div><dt class="mono">Output</dt><dd>4K video, high-res stills</dd></div>
+                </dl>
+            </div>
+        </section>
+
+        <!-- Contact -->
+        <section id="contact" class="section contact">
+            <div class="contact-intro">
+                <h2>Tell us about the job.</h2>
+                <p>Where it is, what you need the footage for, and roughly when. We'll come back with a price, usually within a day.</p>
+                <ul class="contact-details">
+                    <li><span class="mono">Email</span><a href="mailto:dylan@alcoy.co.uk">dylan@alcoy.co.uk</a></li>
+                    <li><span class="mono">Phone</span><a href="tel:+441234567890">01234 567890</a></li>
+                    <li><span class="mono">Hours</span>Mon–Fri 9–6, weekends by arrangement</li>
+                </ul>
+            </div>
+
+            <form id="contact-form" class="contact-form">
+                <div class="field-row">
+                    <label>Name<input type="text" name="name" required autocomplete="name"></label>
+                    <label>Email<input type="email" name="email" required autocomplete="email"></label>
+                </div>
+                <label>Phone <span class="optional">optional</span><input type="tel" name="phone" autocomplete="tel"></label>
+                <label>Type of job
+                    <select name="service">
+                        <option value="">Choose one</option>
+                        <option value="real-estate">Property</option>
+                        <option value="videography">Film</option>
+                        <option value="survey">Survey &amp; mapping</option>
+                        <option value="event">Event</option>
+                        <option value="other">Something else</option>
+                    </select>
+                </label>
+                <label>Details<textarea name="message" rows="5" required></textarea></label>
+                <!-- Spam trap: hidden from people, bots tend to fill it in -->
+                <input type="text" name="_gotcha" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+                <button type="submit" class="btn">Send enquiry</button>
+                <p class="form-status" role="status" aria-live="polite"></p>
+            </form>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>&copy; <span id="year">2025</span> ascotvisuals</span>
+        <span class="mono">Ascot, Berkshire, UK</span>
+        <a href="#top">Back to top ↑</a>
     </footer>
 
-    <!-- Back to Top Button -->
-    <button id="back-to-top" class="fixed bottom-8 right-8 bg-blue-600 text-white w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition duration-300 opacity-0 invisible hover:bg-blue-700">
-        <i class="fas fa-arrow-up"></i>
-    </button>
-
     <script>
-        // Mobile menu toggle
-        const mobileMenuButton = document.getElementById('mobile-menu-button');
-        const mobileMenu = document.getElementById('mobile-menu');
-        
-        mobileMenuButton.addEventListener('click', () => {
-            mobileMenu.classList.toggle('hidden');
+        // Year
+        document.getElementById('year').textContent = new Date().getFullYear();
+
+        // Header: solid once scrolled past the hero
+        const header = document.querySelector('.site-header');
+        const onScroll = () => header.classList.toggle('scrolled', window.scrollY > window.innerHeight * 0.6);
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        // Mobile menu
+        const toggle = document.querySelector('.menu-toggle');
+        const nav = document.getElementById('site-nav');
+        toggle.addEventListener('click', () => {
+            const open = nav.classList.toggle('open');
+            toggle.setAttribute('aria-expanded', open);
+            toggle.textContent = open ? 'Close' : 'Menu';
         });
-        
-        // Smooth scrolling for navigation links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                
-                const targetId = this.getAttribute('href');
-                if (targetId === '#') return;
-                
-                const targetElement = document.querySelector(targetId);
-                if (targetElement) {
-                    const headerHeight = document.querySelector('nav').offsetHeight;
-                    const targetPosition = targetElement.offsetTop - headerHeight;
-                    
-                    window.scrollTo({
-                        top: targetPosition,
-                        behavior: 'smooth'
-                    });
-                    
-                    // Close mobile menu if open
-                    if (!mobileMenu.classList.contains('hidden')) {
-                        mobileMenu.classList.add('hidden');
-                    }
-                }
-            });
-        });
-        
-        // Back to top button
-        const backToTopButton = document.getElementById('back-to-top');
-        
-        window.addEventListener('scroll', () => {
-            if (window.pageYOffset > 300) {
-                backToTopButton.classList.remove('opacity-0', 'invisible');
-                backToTopButton.classList.add('opacity-100', 'visible');
-            } else {
-                backToTopButton.classList.remove('opacity-100', 'visible');
-                backToTopButton.classList.add('opacity-0', 'invisible');
-            }
-        });
-        
-        backToTopButton.addEventListener('click', () => {
-            window.scrollTo({
-                top: 0,
-                behavior: 'smooth'
-            });
-        });
-        
-        // Form submission
+        nav.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+            nav.classList.remove('open');
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.textContent = 'Menu';
+        }));
+
+        // Videos: play while on screen, pause when off (skip autoplay for reduced motion)
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const videos = document.querySelectorAll('.film-grid video');
+        if (reduceMotion) {
+            videos.forEach(v => v.controls = true);
+        } else {
+            const io = new IntersectionObserver(entries => {
+                entries.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause());
+            }, { threshold: 0.5 });
+            videos.forEach(v => io.observe(v));
+        }
+
+        // Contact form -> email via Formspree
         const contactForm = document.getElementById('contact-form');
-const webhookURL = 'https://discord.com/api/webhooks/1368676050833510410/FPI8XpqmiVVgZ1MGx7QI1wUCwywvTzjuS97dr_CFr0CAcmiKAkJQN4x9bkIAWjpQyXs_'; // Replace with your actual webhook URL
+        const statusEl = contactForm.querySelector('.form-status');
+        const CONTACT_EMAIL = 'dylan@alcoy.co.uk';
+        const formEndpoint = 'https://formspree.io/f/mljbyngv';
 
-contactForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
+        contactForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const button = contactForm.querySelector('button');
+            const data = new FormData(contactForm);
 
-  const formData = new FormData(contactForm);
-  const formDataObject = {};
-  formData.forEach((value, key) => {
-    formDataObject[key] = value;
-  });
-
-  const message = {
-    content: '@everyone New contact form submission!', // Add the @everyone ping here
-    embeds: [
-      {
-        title: 'New Contact Form Submission',
-        fields: Object.entries(formDataObject).map(([name, value]) => ({
-          name,
-          value,
-        })),
-        timestamp: new Date().toISOString(),
-      },
-    ],
-  };
-
-  try {
-    const response = await fetch(webhookURL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(message),
-    });
-
-    if (response.ok) {
-      alert('Thank you for your message! We will get back to you soon.');
-      contactForm.reset();
-    } else {
-      console.error('Failed to send message to Discord:', response.status);
-      alert('Oops! Something went wrong. Please try again later.');
-    }
-  } catch (error) {
-    console.error('Error sending message to Discord:', error);
-    alert('Oops! Something went wrong. Please try again later.');
-  }
-});
-        
-        // Scroll animations
-        const animateElements = document.querySelectorAll('.animate-in');
-        
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.animationPlayState = 'running';
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: 0.1
-        });
-        
-        animateElements.forEach(element => {
-            element.style.animationPlayState = 'paused';
-            observer.observe(element);
-        });
-        
-        // Navbar scroll effect
-        window.addEventListener('scroll', () => {
-            const nav = document.querySelector('nav');
-            if (window.scrollY > 50) {
-                nav.classList.add('shadow-lg');
-                nav.classList.remove('bg-opacity-90');
-                nav.classList.add('bg-opacity-95');
-            } else {
-                nav.classList.remove('shadow-lg');
-                nav.classList.add('bg-opacity-90');
-                nav.classList.remove('bg-opacity-95');
+            // Bot filled the hidden field: pretend it worked, send nothing
+            if (data.get('_gotcha')) {
+                contactForm.reset();
+                statusEl.textContent = "Thanks, we've got it. We'll reply by email shortly.";
+                return;
             }
-        });
 
-        const newsletterForm = document.querySelector('div > form.flex');
-const newsletterInput = newsletterForm.querySelector('input[type="email"]');
-const newsletterWebhookURL = 'https://discord.com/api/webhooks/1368973813823442984/rPpk8m2jyBgI5uCFOG_Nj5BilADxENhbFZNgGoaQEmCgEJRROAjoX_MvGnDax-FgwI16'; // Replace with your actual webhook URL
+            const service = contactForm.elements.service;
+            const payload = {
+                name: data.get('name').trim(),
+                email: data.get('email').trim(),
+                phone: data.get('phone').trim() || 'Not given',
+                job: service.value ? service.options[service.selectedIndex].text : 'Not specified',
+                message: data.get('message').trim(),
+                _subject: `New enquiry from ${data.get('name').trim()} (ascotvisuals)`
+            };
 
-newsletterForm.addEventListener('submit', async (e) => {
-  e.preventDefault();
+            button.disabled = true;
+            statusEl.textContent = 'Sending…';
 
-  const email = newsletterInput.value.trim();
-
-  if (email) {
-    const message = {
-  content: '@everyone New newsletter subscription!', // Add the @everyone ping here
-  embeds: [
-        {
-          title: 'New Newsletter Subscription',
-          fields: [
-            {
-              name: 'Email',
-              value: email,
-            },
-          ],
-          timestamp: new Date().toISOString(),
-        },
-      ],
-    };
-
-    try {
-      const response = await fetch(newsletterWebhookURL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(message),
-      });
-
-      if (response.ok) {
-        alert('Thank you for subscribing to our newsletter!');
-        newsletterForm.reset();
-      } else {
-        console.error('Failed to send newsletter signup to Discord:', response.status);
-        alert('Oops! Something went wrong. Please try again.');
-      }
-    } catch (error) {
-      console.error('Error sending newsletter signup to Discord:', error);
-      alert('Oops! Something went wrong. Please try again.');
-    }
-  } else {
-    alert('Please enter your email address.');
-  }
-});
-
-        // Video autoplay on scroll
-        const videoObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                const video = entry.target.querySelector('video');
-                if (entry.isIntersecting) {
-                    video.play();
-                } else {
-                    video.pause();
+            try {
+                const res = await fetch(formEndpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) {
+                    const result = await res.json().catch(() => ({}));
+                    const reason = (result.errors || []).map(er => er.message).join(', ');
+                    throw new Error(reason || res.status);
                 }
-            });
-        }, {
-            threshold: 0.7
-        });
-
-        document.querySelectorAll('.video-container').forEach(container => {
-            videoObserver.observe(container);
-        });
-
-        // Video hover play/pause
-        document.querySelectorAll('.video-container').forEach(container => {
-            const video = container.querySelector('video');
-            
-            container.addEventListener('mouseenter', () => {
-                video.play();
-            });
-            
-            container.addEventListener('mouseleave', () => {
-                if (!container.parentElement.getBoundingClientRect().top < window.innerHeight * 0.7) {
-                    video.pause();
-                }
-            });
+                contactForm.reset();
+                statusEl.textContent = "Thanks, we've got it. We'll reply by email shortly.";
+            } catch (err) {
+                console.error('Contact form failed:', err);
+                statusEl.textContent = `That didn’t send. Please email ${CONTACT_EMAIL} instead.`;
+            } finally {
+                button.disabled = false;
+            }
         });
     </script>
 </body>
