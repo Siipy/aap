@@ -1,0 +1,73 @@
+# Setting up the hello@ascotphotography.uk inbox
+
+When someone emails **hello@ascotphotography.uk**:
+
+1. It still lands in your normal Fasthosts mailbox, exactly as now.
+2. A copy goes to Resend, which hands it to the `inbound-email` function in Supabase.
+3. The function saves it as an enquiry in the **Enquiries** tab at dylanalcoy.com/admin, tagged **email** (and the usual AI draft reply with a quote is written for you).
+4. It sends the sender a short, branded AI first reply: thanks, a line showing it understood, a question for anything missing, and "Dylan will get back to you personally". It never mentions prices, dates, availability, CAA or insurance. If the AI's wording strays into any of those, a fixed polite reply goes instead.
+5. It forwards a copy to **dylan@alcoy.co.uk** with what the AI replied. Hit reply on that copy and your answer goes straight to them.
+
+About 15 minutes, done once. Do the web2site steps first (the SQL and the `enquiry-reply` redeploy), then these.
+
+## 1. Let GitHub deploy the function
+
+Nothing to do if the chat already deploys from GitHub: merging this pull request deploys `inbound-email` too. Check **Actions > Deploy chat functions** went green after the merge.
+
+## 2. A Resend key that can read emails
+
+Your current key can only send, and reading a received email needs a "Full access" key.
+
+1. **resend.com > API Keys > Create API key**. Name `supabase inbox`, permission **Full access**, click **Add**. Copy the `re_…` key.
+2. **Supabase > Edge Functions > Secrets > Add new secret**: Name `RESEND_INBOUND_KEY`, Value: that key. **Save**.
+
+## 3. Your Resend inbound address
+
+1. In Resend, open **Emails**, then the **Receiving** tab.
+2. Click the **⋯** (more options) button and choose **Inbound address**. Copy it. It looks like `something@abc123.resend.app`.
+
+This needs no DNS changes, so your Fasthosts mailbox keeps working exactly as it does now.
+
+## 4. Point Resend at the function
+
+1. In Resend: **Webhooks > Add webhook**.
+2. Endpoint URL: `https://heeucijwwrmswehrhhyi.supabase.co/functions/v1/inbound-email`
+3. Events: tick only **email.received**. Click **Add**.
+4. Open the webhook and copy the **Signing secret** (starts with `whsec_`).
+5. **Supabase > Edge Functions > Secrets > Add new secret**: Name `RESEND_WEBHOOK_SECRET`, Value: the signing secret. **Save**.
+
+Optional: add `FORWARD_TO` with a different address if the copies shouldn't go to dylan@alcoy.co.uk.
+
+## 5. Fasthosts: send a copy to Resend
+
+1. Log in to **fasthosts.co.uk > Email**, then open **hello@ascotphotography.uk**.
+2. Find **Forwarding** (on some accounts it's **Email forwarders** or **Mailbox settings > Forward**).
+3. Add a forward to your Resend inbound address from step 3, and make sure **Keep a copy in the mailbox** is ticked (or that the mailbox stays as a destination). **Save**.
+
+If hello@ is a forwarder rather than a mailbox, just add the Resend address as an extra destination next to the existing one.
+
+## 6. Try it
+
+From your personal email (not alcoy.co.uk or dylanalcoy.com, which are ignored on purpose to stop loops), send hello@ascotphotography.uk something like "Hi, could you film my house in Sunninghill?". Within a minute or so:
+
+- you get an automatic reply in that personal inbox,
+- dylan@alcoy.co.uk gets the forwarded copy,
+- the enquiry shows in the dashboard, tagged **ascotvisuals · email**.
+
+If nothing happens, check **Supabase > Edge Functions > inbound-email > Logs**, then the `inbound_emails` table (**Table Editor**): every email gets a row with what happened in `outcome` and `note`.
+
+---
+
+## What it skips (abuse limits)
+
+- **Loops:** anything from ascotphotography.uk, alcoy.co.uk, dylanalcoy.com or Resend is ignored. Our own emails carry `Auto-Submitted` and `X-Ascot-Inbox` headers, so they're never answered.
+- **Automatic mail:** out-of-office replies, bounces, mailing lists, newsletters and no-reply addresses are logged but not answered or forwarded (they're still in your mailbox).
+- **Spam and sales pitches:** the AI sorts these out. They're logged as `spam` but not added to the dashboard or answered.
+- **Follow-ups:** a new email from someone with an enquiry in the last 30 days is added to that enquiry and forwarded, with no automatic reply.
+- **One automatic reply per address per week**, at most **20 a day** (`AUTO_REPLY_DAILY_LIMIT`), at most **6 emails a day** handled from one sender, and **100 emails a day** in total (`INBOUND_DAILY_LIMIT`). All emails count towards the shared 80-a-day Resend cap.
+- **Unverified senders:** if DKIM and DMARC both fail, it's logged and forwarded, but not answered.
+- **Off switch:** Enquiries > **Prices & auto-replies** > untick "When someone emails hello@…". Emails are still logged and forwarded.
+
+## Cost
+
+One `gpt-4o-mini` call per new email, roughly a tenth of a penny each.
