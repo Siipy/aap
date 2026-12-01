@@ -16,16 +16,15 @@ const DAILY_LIMIT = Number(Deno.env.get('DAILY_LIMIT')) || 200;
 const VISITOR_LIMIT = Number(Deno.env.get('VISITOR_LIMIT')) || 30;
 const DISCORD_WEBHOOK_URL = Deno.env.get('DISCORD_WEBHOOK_URL') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
-// Server key for saving enquiries. Newer projects may only have the new-style secret keys.
+// Server key for saving enquiries. Prefer the new-style secret key; the legacy
+// service_role key stops working once legacy API keys are turned off.
 function serverKey(): string {
-  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  if (legacy) return legacy;
   try {
     const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}');
-    return keys.default ?? Object.values(keys)[0] ?? '';
-  } catch {
-    return '';
-  }
+    const key = keys.default ?? Object.values(keys)[0];
+    if (typeof key === 'string' && key) return key;
+  } catch { /* fall back below */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 }
 const SERVICE_KEY = serverKey();
 
