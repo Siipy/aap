@@ -6,7 +6,7 @@
     const config = window.ASCOT_CHAT || {};
     const ENDPOINT = config.endpoint;
     const FORMSPREE = config.formspree;           // emails each chat enquiry, like the contact form
-    const CONTACT_EMAIL = 'dylan@alcoy.co.uk';
+    const CONTACT_EMAIL = 'hello@ascotphotography.uk';
     const STORE_KEY = 'ascot-chat-v1';
     const GREETING = "Hi. Ask anything about drone photography or film for your project, or tell us what you need and we'll put a quote together.";
     const STARTERS = ['What does a property shoot include?', 'Do you travel outside Berkshire?', "I'd like a quote"];
