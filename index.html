@@ -3,8 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ascotvisuals</title>
+    <title>ascotvisuals | Drone photography &amp; film in Ascot, Berkshire</title>
     <meta name="description" content="Drone photography and film from Ascot, Berkshire. Property, video and survey work across the South East.">
+    <link rel="canonical" href="https://ascotphotography.uk/">
+
+    <!-- Link previews (WhatsApp, LinkedIn, Facebook, X) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ascotvisuals">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:url" content="https://ascotphotography.uk/">
+    <meta property="og:title" content="ascotvisuals | Drone photography &amp; film in Ascot, Berkshire">
+    <meta property="og:description" content="Aerial stills and 4K film for property, events and construction across Berkshire and the South East.">
+    <meta property="og:image" content="https://ascotphotography.uk/images/social-preview.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aerial view over a lake and hills">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <!-- Business details for Google -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        "@id": "https://ascotphotography.uk/#business",
+        "name": "ascotvisuals",
+        "description": "Drone photography and film for property, events, construction and landscapes.",
+        "url": "https://ascotphotography.uk/",
+        "image": "https://ascotphotography.uk/images/social-preview.jpg",
+        "logo": "https://ascotphotography.uk/favicon.png",
+        "email": "dylan@alcoy.co.uk",
+        "telephone": "+447424175646",
+        "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Ascot",
+            "addressRegion": "Berkshire",
+            "addressCountry": "GB"
+        },
+        "geo": { "@type": "GeoCoordinates", "latitude": 51.41, "longitude": -0.68 },
+        "areaServed": ["Ascot", "Windsor", "Sunningdale", "Bracknell", "Wokingham", "Maidenhead", "Reading", "Berkshire", "Surrey", "Oxfordshire"],
+        "openingHoursSpecification": {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+            "opens": "09:00",
+            "closes": "18:00"
+        },
+        "makesOffer": [
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Drone property photography", "url": "https://ascotphotography.uk/drone-property-photography/" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Construction progress and survey drone flights", "url": "https://ascotphotography.uk/construction-drone-survey/" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Aerial event and promo filming", "url": "https://ascotphotography.uk/aerial-event-filming/" } }
+        ],
+        "sameAs": []
+    }
+    </script>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -154,18 +204,22 @@
                     <span class="mono num">01</span>
                     <h3>Property</h3>
                     <p>Stills and short video that show a home or development in context: the plot, the garden, the views, the walk to the station. Ready for Rightmove, brochures and social.</p>
+                    <a href="drone-property-photography/" class="link-arrow service-more">More on this</a>
                 </li>
                 <li>
                     <span class="mono num">02</span>
                     <h3>Film</h3>
                     <p>Aerial footage for adverts, events and promos, shot in 4K. We can hand over raw clips for your editor or deliver a finished cut.</p>
+                    <a href="aerial-event-filming/" class="link-arrow service-more">More on this</a>
                 </li>
                 <li>
                     <span class="mono num">03</span>
                     <h3>Survey &amp; mapping</h3>
                     <p>Orthomosaics, progress photos and volume measurements for construction, farms and land development. Repeat flights from the same points so you can compare over time.</p>
+                    <a href="construction-drone-survey/" class="link-arrow service-more">More on this</a>
                 </li>
             </ol>
+            <p class="areas-line">Working across Ascot, Windsor, Sunningdale, Bracknell, Wokingham, Maidenhead and Reading. <a href="areas/">See the areas we cover</a>.</p>
         </section>
 
         <!-- About -->
@@ -182,6 +236,15 @@
                     <div><dt class="mono">Output</dt><dd>4K video, high-res stills</dd></div>
                 </dl>
             </div>
+        </section>
+
+        <!-- Reviews: stays hidden until there's at least one review in the REVIEWS list at the bottom of this file -->
+        <section id="reviews" class="section reviews" hidden>
+            <div class="section-head">
+                <h2>What clients say</h2>
+                <a class="mono review-cta" href="https://g.page/r/REPLACE_WITH_GOOGLE_REVIEW_ID/review" target="_blank" rel="noopener">Leave a review</a>
+            </div>
+            <div class="review-grid"></div>
         </section>
 
         <!-- Contact -->
@@ -224,10 +287,34 @@
     <footer class="site-footer">
         <span>&copy; <span id="year">2025</span> ascotvisuals</span>
         <span class="mono">Ascot, Berkshire, UK</span>
+        <a href="areas/">Areas we cover</a>
         <a href="#top">Back to top ↑</a>
     </footer>
 
     <script>
+        // Reviews: paste real client reviews here (with their permission) and the section appears.
+        // Copy them word for word from Google so they match what people see there.
+        // Example: { quote: 'Brilliant photos, the listing sold in a week.', name: 'Sam P.', job: 'Property, Sunninghill' },
+        const REVIEWS = [
+        ];
+        const reviewsSection = document.getElementById('reviews');
+        if (REVIEWS.length) {
+            const grid = reviewsSection.querySelector('.review-grid');
+            REVIEWS.forEach(r => {
+                const fig = document.createElement('figure');
+                fig.className = 'review';
+                const q = document.createElement('blockquote');
+                q.textContent = `“${r.quote}”`;
+                const cap = document.createElement('figcaption');
+                cap.innerHTML = '<span></span><span class="mono"></span>';
+                cap.children[0].textContent = r.name;
+                cap.children[1].textContent = r.job || '';
+                fig.append(q, cap);
+                grid.append(fig);
+            });
+            reviewsSection.hidden = false;
+        }
+
         // WhatsApp Business number: change it here only (digits, with country code, no + or spaces)
         const WHATSAPP_NUMBER = '447424175646';
         document.querySelectorAll('.wa-link').forEach(a => {
