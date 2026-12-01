@@ -6,7 +6,8 @@ When someone emails **hello@ascotphotography.uk**:
 2. A copy goes to Resend, which hands it to the `inbound-email` function in Supabase.
 3. The function saves it as an enquiry in the **Enquiries** tab at dylanalcoy.com/admin, tagged **email** (and the usual AI draft reply with a quote is written for you).
 4. It sends the sender a short, branded AI first reply: thanks, a line showing it understood, a question for anything missing, and "Dylan will get back to you personally". It never mentions prices, dates, availability, CAA or insurance. If the AI's wording strays into any of those, a fixed polite reply goes instead.
-5. It forwards a copy to **dylan@alcoy.co.uk** with what the AI replied. Hit reply on that copy and your answer goes straight to them.
+5. If they reply and basic details are still missing (what the job is, where, roughly when, their name), the AI asks only for what's missing. Once it has them it says "Dylan will get back to you" and stops. It sends at most **3 replies** per conversation, and stops straight away once you've replied from the dashboard or marked the enquiry Replied or Closed. What they add fills in the enquiry's Job, Where, When and Phone.
+6. It forwards a copy to **dylan@alcoy.co.uk** with what the AI replied. Hit reply on that copy and your answer goes straight to them.
 
 About 15 minutes, done once. Do the web2site steps first (the SQL and the `enquiry-reply` redeploy), then these.
 
@@ -65,7 +66,7 @@ If nothing happens, check **Supabase > Edge Functions > inbound-email > Logs**, 
 - **Spam and sales pitches:** the AI sorts these out. They're logged as `spam` but not added to the dashboard or answered.
 - **Nothing is lost:** spam and automatic mail are still forwarded to you, labelled, because if hello@'s MX points at Resend there is no other copy. Add the secret `FORWARD_SKIPPED` = `false` to stop that.
 - **Testing:** an address that already has an enquiry in the last 30 days (for example your own Gmail after a test chat) counts as a follow-up: it's added to that enquiry and forwarded, with no automatic reply. Test from an address with no enquiries, or delete the old test enquiry first.
-- **Follow-ups:** a new email from someone with an enquiry in the last 30 days is added to that enquiry and forwarded, with no automatic reply.
+- **Follow-ups:** a new email from someone with an enquiry in the last 30 days is added to that enquiry and forwarded. The AI only answers it while basic details are missing on an email enquiry (3 replies at most). Website chat and form enquiries are left to you.
 - **One automatic reply per address per week**, at most **20 a day** (`AUTO_REPLY_DAILY_LIMIT`), at most **6 emails a day** handled from one sender, and **100 emails a day** in total (`INBOUND_DAILY_LIMIT`). All emails count towards the shared 80-a-day Resend cap.
 - **Unverified senders:** if DKIM and DMARC both fail, it's logged and forwarded, but not answered.
 - **Off switch:** Enquiries > **Prices & auto-replies** > untick "When someone emails hello@…". Emails are still logged and forwarded.
