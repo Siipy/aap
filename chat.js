@@ -15,6 +15,7 @@
 
     let messages = [];      // { role: 'user' | 'assistant', content }
     let leadSent = false;
+    let conversationId = null;
     let busy = false;
 
     try {
@@ -22,11 +23,18 @@
         if (saved && Array.isArray(saved.messages)) {
             messages = saved.messages;
             leadSent = Boolean(saved.leadSent);
+            conversationId = saved.conversationId || null;
         }
     } catch (e) { /* private mode: start fresh */ }
 
+    function newId() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16));
+    }
+    if (!conversationId) conversationId = newId();
+
     function persist() {
-        try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ messages, leadSent })); } catch (e) { /* ignore */ }
+        try { sessionStorage.setItem(STORE_KEY, JSON.stringify({ messages, leadSent, conversationId })); } catch (e) { /* ignore */ }
     }
 
     // ---------- Build the widget ----------
@@ -55,7 +63,7 @@
             <textarea rows="1" maxlength="1200" placeholder="Type your question" aria-label="Your message"></textarea>
             <button class="btn" type="submit">Send</button>
         </form>
-        <p class="chat-foot">Prefer email? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>`;
+        <p class="chat-foot">Chats are saved so we can follow up. Prefer email? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>`;
 
     document.body.append(launch, panel);
 
@@ -160,7 +168,7 @@
             const res = await fetch(ENDPOINT, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: messages.slice(-24), leadSent })
+                body: JSON.stringify({ messages: messages.slice(-24), leadSent, conversationId })
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.reply) throw new Error(data.detail || data.error || res.status);
