@@ -191,7 +191,7 @@
                 <p>Where it is, what you need the footage for, and roughly when. We'll come back with a price, usually within a day.</p>
                 <ul class="contact-details">
                     <li><span class="mono">Email</span><a href="mailto:dylan@alcoy.co.uk">dylan@alcoy.co.uk</a></li>
-                    <li><span class="mono">Phone</span><a href="tel:+441234567890">01234 567890</a></li>
+                    <li><span class="mono">WhatsApp</span><a href="https://wa.me/" class="wa-link" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
                     <li><span class="mono">Hours</span>Mon–Fri 9–6, weekends by arrangement</li>
                 </ul>
             </div>
@@ -228,6 +228,12 @@
     </footer>
 
     <script>
+        // WhatsApp Business number: change it here only (digits, with country code, no + or spaces)
+        const WHATSAPP_NUMBER = '447424175646';
+        document.querySelectorAll('.wa-link').forEach(a => {
+            a.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi, I found ascotvisuals online and would like a quote.')}`;
+        });
+
         // Year
         document.getElementById('year').textContent = new Date().getFullYear();
 
