@@ -183,6 +183,17 @@ async function saveLead(args: Record<string, unknown>, transcript: ChatMessage[]
   return { ok: true, lead };
 }
 
+// Keeps a copy of every conversation for the dashboard. Never stops the chat if it fails.
+async function saveConversation(id: unknown, transcript: ChatMessage[], hasLead: boolean) {
+  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return;
+  const row: Record<string, unknown> = { id, transcript, message_count: transcript.length, updated_at: new Date().toISOString() };
+  if (hasLead) row.has_lead = true;
+  const res = await db('chat_conversations?on_conflict=id', row, 'return=minimal,resolution=merge-duplicates').catch(err => err);
+  if (!(res instanceof Response) || !res.ok) {
+    console.error('Saving conversation failed', res instanceof Response ? `${res.status} ${await res.text()}` : res);
+  }
+}
+
 Deno.serve(async (req) => {
   const origin = req.headers.get('origin');
   const headers = cors(origin);
@@ -191,7 +202,7 @@ Deno.serve(async (req) => {
   if (origin && headers['Access-Control-Allow-Origin'] !== origin) return json({ error: 'Not allowed' }, 403, headers);
   if (!OPENAI_API_KEY) return json({ error: 'Chat is not set up yet' }, 503, headers);
 
-  let body: { messages?: unknown; leadSent?: boolean };
+  let body: { messages?: unknown; leadSent?: boolean; conversationId?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -217,7 +228,11 @@ Deno.serve(async (req) => {
 
     const first = await openai(convo, !leadSent);
     const call = first.tool_calls?.[0];
-    if (!call) return json({ reply: first.content ?? '' }, 200, headers);
+    if (!call) {
+      const reply = first.content ?? '';
+      await saveConversation(body.conversationId, [...messages, { role: 'assistant', content: reply }], leadSent);
+      return json({ reply }, 200, headers);
+    }
 
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function.arguments || '{}'); } catch { /* handled by saveLead */ }
@@ -225,7 +240,9 @@ Deno.serve(async (req) => {
 
     convo.push(first, { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result.ok ? { ok: true } : result) });
     const second = await openai(convo, false);
-    return json({ reply: second.content ?? '', lead: result.ok ? result.lead : null }, 200, headers);
+    const reply = second.content ?? '';
+    await saveConversation(body.conversationId, [...messages, { role: 'assistant', content: reply }], leadSent || result.ok);
+    return json({ reply, lead: result.ok ? result.lead : null }, 200, headers);
   } catch (err) {
     console.error(err);
     // The detail helps with setup problems; it never contains keys.
