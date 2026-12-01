@@ -63,6 +63,8 @@ If nothing happens, check **Supabase > Edge Functions > inbound-email > Logs**, 
 - **Loops:** anything from ascotphotography.uk, alcoy.co.uk, dylanalcoy.com or Resend is ignored. Our own emails carry `Auto-Submitted` and `X-Ascot-Inbox` headers, so they're never answered.
 - **Automatic mail:** out-of-office replies, bounces, mailing lists, newsletters and no-reply addresses are logged but not answered or forwarded (they're still in your mailbox).
 - **Spam and sales pitches:** the AI sorts these out. They're logged as `spam` but not added to the dashboard or answered.
+- **Nothing is lost:** spam and automatic mail are still forwarded to you, labelled, because if hello@'s MX points at Resend there is no other copy. Add the secret `FORWARD_SKIPPED` = `false` to stop that.
+- **Testing:** an address that already has an enquiry in the last 30 days (for example your own Gmail after a test chat) counts as a follow-up: it's added to that enquiry and forwarded, with no automatic reply. Test from an address with no enquiries, or delete the old test enquiry first.
 - **Follow-ups:** a new email from someone with an enquiry in the last 30 days is added to that enquiry and forwarded, with no automatic reply.
 - **One automatic reply per address per week**, at most **20 a day** (`AUTO_REPLY_DAILY_LIMIT`), at most **6 emails a day** handled from one sender, and **100 emails a day** in total (`INBOUND_DAILY_LIMIT`). All emails count towards the shared 80-a-day Resend cap.
 - **Unverified senders:** if DKIM and DMARC both fail, it's logged and forwarded, but not answered.

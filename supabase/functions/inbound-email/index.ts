@@ -16,6 +16,9 @@
 //   EMAIL_FROM             required: e.g.  Ascot Visuals <hello@ascotphotography.uk>
 //   OPENAI_API_KEY         required for the AI reply (without it, a fixed polite reply is sent)
 //   FORWARD_TO             optional: where the copy goes, default dylan@alcoy.co.uk
+//   FORWARD_SKIPPED        optional: 'false' stops copies of spam and automatic mail being forwarded.
+//                          Leave it on when Resend is the only inbox for hello@ (MX pointing at Resend),
+//                          otherwise anything filtered out would only be visible in Resend.
 //   INBOUND_DAILY_LIMIT    optional: most emails handled a day, default 100
 //   AUTO_REPLY_DAILY_LIMIT optional: most AI replies a day, default 20
 //   OPENAI_MODEL           optional: default gpt-4o-mini
@@ -27,6 +30,7 @@ const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? '';
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') ?? '';
 const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini';
 const FORWARD_TO = (Deno.env.get('FORWARD_TO') || 'dylan@alcoy.co.uk').trim();
+const FORWARD_SKIPPED = (Deno.env.get('FORWARD_SKIPPED') ?? 'true').toLowerCase() !== 'false';
 const INBOUND_DAILY_LIMIT = Number(Deno.env.get('INBOUND_DAILY_LIMIT')) || 100;
 const AUTO_REPLY_DAILY_LIMIT = Number(Deno.env.get('AUTO_REPLY_DAILY_LIMIT')) || 20;
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -311,8 +315,19 @@ async function handle(emailId: string, logId: string, event: Row) {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) return log({ outcome: 'automatic', note: 'no usable sender address' });
   if (isOwnAddress(from)) return log({ outcome: 'own address', note: 'sent from one of our own addresses (loop guard)' });
+  // Filtered mail isn't answered or logged as an enquiry, but a copy still goes to Dylan so nothing is lost.
+  const passOn = async (outcome: string, note: string, label: string) => {
+    let forwarded: string | null = null;
+    if (FORWARD_SKIPPED && body) {
+      try {
+        await forwardToDylan({ from, name: parsed.name, subject, body, attachments, heading: label, notes: [`Not added to the dashboard and no automatic reply (${note}).`] });
+        forwarded = new Date().toISOString();
+      } catch (err) { console.error('Forward failed', err); }
+    }
+    return log({ outcome, note: note.slice(0, 300), forwarded_at: forwarded });
+  };
   const auto = automatedReason(from, subject, h);
-  if (auto) return log({ outcome: 'automatic', note: auto });
+  if (auto) return passOn('automatic', auto, 'Automatic email to hello@ (out of office, bounce, newsletter or no-reply sender).');
   if (!(await takeSlot(`in:${await hash(from)}`, PER_SENDER_DAILY))) return log({ outcome: 'limit', note: `over ${PER_SENDER_DAILY} emails today from this sender` });
   if (!body) return log({ outcome: 'automatic', note: 'empty email' });
 
@@ -336,7 +351,7 @@ async function handle(emailId: string, logId: string, event: Row) {
     try { ai = await analyse(subject, body); } catch (err) { aiNote = 'AI unavailable, used the fixed reply'; console.error(err); }
   } else aiNote = 'AI not used (no key or daily limit), used the fixed reply';
 
-  if (ai.kind === 'spam') return log({ outcome: 'spam', note: String(ai.summary || '').slice(0, 300) || 'looks like marketing or spam' });
+  if (ai.kind === 'spam') return passOn('spam', String(ai.summary || '') || 'looks like marketing or spam', 'Probably spam or a sales pitch to hello@.');
 
   const name = String(ai.name || parsed.name || from.split('@')[0]).trim().slice(0, 120);
   const inserted: Row[] = await db('chat_leads', 'POST', {
