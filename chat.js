@@ -163,7 +163,7 @@
                 body: JSON.stringify({ messages: messages.slice(-24), leadSent })
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok || !data.reply) throw new Error(data.error || res.status);
+            if (!res.ok || !data.reply) throw new Error(data.detail || data.error || res.status);
             typing.remove();
             messages.push({ role: 'assistant', content: data.reply });
             addBubble('assistant', data.reply);
@@ -180,6 +180,8 @@
             messages.pop();   // let them try the same message again
             persist();
             addNote(`Sorry, the chat isn't working right now. Please email ${CONTACT_EMAIL} or use the form on this page.`);
+            // Open the site with #chat-debug to see the reason (handy when setting up).
+            if (location.hash === '#chat-debug') addNote(`Reason: ${err.message}`);
             input.value = text;
         } finally {
             busy = false;
