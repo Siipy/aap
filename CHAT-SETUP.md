@@ -28,11 +28,13 @@ The OpenAI key is stored in Supabase only. It is never in the website code. Abou
 
 ## 4. Add the chat function
 
-1. Still in **Edge Functions**, click **Deploy a new function**, then **Via Editor**.
-2. Name it exactly `ascot-chat`.
-3. Delete the example code. Copy all of [`supabase/functions/ascot-chat/index.ts`](supabase/functions/ascot-chat/index.ts) from this repo and paste it in.
-4. Click **Deploy function**.
-5. Open the function's **Details** (or **Settings**) tab, turn **off** "Verify JWT" (sometimes "Enforce JWT verification"), and save. The chat is meant to be public; the function does its own checks and limits.
+Easiest (works from a phone): let GitHub deploy it.
+
+1. In Supabase: click your avatar, **Account preferences > Access tokens > Generate new token**. Name it `github deploy`, pick an expiry, copy it.
+2. On GitHub, open this repo: **Settings > Secrets and variables > Actions > New repository secret**. Name `SUPABASE_ACCESS_TOKEN`, paste the token, **Add secret**.
+3. **Actions** tab > **Deploy chat function** > **Run workflow**. It goes green in about a minute. It also redeploys by itself whenever the function changes.
+
+Or by hand: **Edge Functions > Deploy a new function > Via Editor**, name it `ascot-chat`, paste in [`supabase/functions/ascot-chat/index.ts`](supabase/functions/ascot-chat/index.ts), deploy, then turn **off** "Verify JWT" in its settings.
 
 ## 5. Try it
 
@@ -49,7 +51,7 @@ Open ascotphotography.uk, click **Ask us a question** and send a test enquiry wi
 
 ## Changing what the chat knows
 
-The facts it uses (services, area, hours, rules like "never quote prices") are in `SYSTEM_PROMPT` near the top of `index.ts`. Edit it there, then paste the file into the function again (**Edge Functions > ascot-chat > Code > Deploy**). Or ask Claude to do it.
+The facts it uses (services, area, hours, rules like "never quote prices") are in `SYSTEM_PROMPT` near the top of `index.ts`. Edit it there and push to main; GitHub redeploys it. Or ask Claude to do it.
 
 ## Turning it off
 
