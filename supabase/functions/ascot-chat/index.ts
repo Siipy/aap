@@ -16,7 +16,18 @@ const DAILY_LIMIT = Number(Deno.env.get('DAILY_LIMIT')) || 200;
 const VISITOR_LIMIT = Number(Deno.env.get('VISITOR_LIMIT')) || 30;
 const DISCORD_WEBHOOK_URL = Deno.env.get('DISCORD_WEBHOOK_URL') ?? '';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
-const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+// Server key for saving enquiries. Newer projects may only have the new-style secret keys.
+function serverKey(): string {
+  const legacy = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}');
+    return keys.default ?? Object.values(keys)[0] ?? '';
+  } catch {
+    return '';
+  }
+}
+const SERVICE_KEY = serverKey();
 
 const ALLOWED_ORIGINS = [
   'https://ascotphotography.uk',
@@ -93,7 +104,7 @@ function db(path: string, body: unknown, prefer = 'return=minimal') {
 // Counts one message against a daily limit. Returns false once the limit is reached.
 async function takeSlot(bucket: string, limit: number): Promise<boolean> {
   const res = await db('rpc/chat_take_slot', { p_bucket: bucket, p_limit: limit }, 'return=representation');
-  if (!res.ok) throw new Error(`usage check failed (${res.status})`);
+  if (!res.ok) throw new Error(`usage check failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
   return (await res.json()) === true;
 }
 
@@ -218,6 +229,7 @@ Deno.serve(async (req) => {
     return json({ reply: second.content ?? '', lead: result.ok ? result.lead : null }, 200, headers);
   } catch (err) {
     console.error(err);
-    return json({ error: 'Something went wrong' }, 500, headers);
+    // The detail helps with setup problems; it never contains keys.
+    return json({ error: 'Something went wrong', detail: String(err instanceof Error ? err.message : err).slice(0, 300) }, 500, headers);
   }
 });
