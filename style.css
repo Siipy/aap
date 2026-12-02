@@ -553,3 +553,39 @@ figcaption .mono { color: var(--ink-soft); font-size: 11px; padding-top: 3px; }
 @media (max-width: 860px) {
     .page-hero { grid-template-columns: 1fr; }
 }
+
+/* ---------- Terms page ---------- */
+
+.page-hero-text-only { grid-template-columns: 1fr; }
+.page-hero-text-only .lede { max-width: 56ch; }
+.terms-updated { color: var(--ink-soft); margin: 0; }
+
+.terms {
+    display: grid;
+    grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 96px);
+    align-items: start;
+}
+.terms-contents { position: sticky; top: 96px; }
+.terms-contents > p { color: var(--ink-soft); margin: 0 0 12px; }
+.terms-contents ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.terms-contents a { text-decoration: none; color: var(--ink-soft); }
+.terms-contents a:hover { color: var(--ink); }
+
+.terms-body { max-width: 68ch; }
+.terms-body h2 {
+    font-size: clamp(24px, 2.6vw, 30px);
+    margin: 48px 0 16px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    scroll-margin-top: 88px;
+}
+.terms-body h2:first-child { margin-top: 0; }
+.terms-body p { color: var(--ink-soft); margin: 0 0 14px; }
+.terms-body strong { color: var(--ink); font-weight: 600; }
+.terms-body a { color: var(--ink); text-underline-offset: 3px; }
+
+@media (max-width: 860px) {
+    .terms { grid-template-columns: 1fr; }
+    .terms-contents { position: static; }
+}
