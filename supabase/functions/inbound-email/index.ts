@@ -50,6 +50,10 @@ const REPLY_GAP_DAYS = 7;            // at most one new-enquiry AI reply per add
 const MAX_AI_REPLIES = 3;            // AI replies in one email conversation, first reply included
 const FOLLOW_UP_DAYS = 30;           // a new email within this long of an enquiry is added to it
 const DASHBOARD = 'https://dylanalcoy.com/admin/';
+// The Resend account is shared with other sites (the campaign domains), and Resend sends every
+// received email to every webhook. Only handle mail sent to one of these; ignore the rest.
+// The *.resend.app inbound address is here because Fasthosts forwards hello@ to it.
+const INBOX_DOMAINS = ['ascotphotography.uk', 'dylanalcoy.com', 'alcoy.co.uk', 'resend.app'];
 const OWN_DOMAINS = ['ascotphotography.uk', 'alcoy.co.uk', 'dylanalcoy.com', 'resend.dev', 'resend.app', 'resend.com'];
 
 const BUSINESS = `ascotvisuals is a small drone photography and film studio based a few minutes from Ascot racecourse, Berkshire, UK. Set up in 2024.
@@ -100,6 +104,20 @@ export async function verifySignature(raw: string, headers: Headers, secret = WE
   return sig.split(' ').some(part => {
     const [version, value] = part.split(',');
     return version === 'v1' && !!value && safeEqual(value, expected);
+  });
+}
+
+// ---------- is it for us? ----------
+const addrOf = (a: unknown) => { const s = String(a ?? ''); return (s.match(/<([^>]+)>/)?.[1] || s).trim().toLowerCase(); };
+const listOf = (v: unknown): unknown[] => Array.isArray(v) ? v : v ? [v] : [];
+// True when the email was sent to one of our inboxes, or when Resend gave no recipients at all
+// (we can't tell, so we keep the old behaviour rather than risk losing an enquiry).
+export function isForUs(data: Row, domains = INBOX_DOMAINS): boolean {
+  const recipients = [...listOf(data.to), ...listOf(data.cc), ...listOf(data.received_for)].map(addrOf).filter(a => a.includes('@'));
+  if (!recipients.length) return true;
+  return recipients.some(a => {
+    const domain = a.split('@')[1];
+    return domains.some(d => domain === d || domain.endsWith('.' + d));
   });
 }
 
@@ -535,6 +553,8 @@ Deno.serve(async (req) => {
   const data = event.data ?? {};
   const emailId = String(data.email_id ?? '');
   if (!emailId) return new Response('Bad request', { status: 400 });
+  // Mail for the other sites on this Resend account: not ours, so do nothing at all.
+  if (!isForUs(data)) return new Response('not for this inbox', { status: 200 });
 
   // Claim it first, so Resend retrying the webhook never logs or replies twice.
   let claimed: Row[];
