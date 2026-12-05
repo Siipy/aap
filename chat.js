@@ -112,6 +112,7 @@
     }
 
     function open() {
+        if (panel.hidden && window.track) window.track('Chat opened');
         panel.hidden = false;
         launch.hidden = true;
         launch.setAttribute('aria-expanded', 'true');
@@ -158,6 +159,7 @@
         if (starters) starters.remove();
 
         messages.push({ role: 'user', content: text });
+        if (window.track) window.track('Chat message sent');
         persist();
         const mine = addBubble('user', text);
         input.value = '';
@@ -178,6 +180,7 @@
             if (data.lead) {
                 leadSent = true;
                 emailLead(data.lead);
+                if (window.track) window.track('Chat enquiry', null, true);
                 addNote('Your enquiry has been sent. We usually reply within a day.');
             }
             persist();
