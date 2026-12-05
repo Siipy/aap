@@ -61,6 +61,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="chat.css">
+    <script src="/analytics.js" defer></script>
 </head>
 <body>
 
@@ -254,7 +255,7 @@
                 <p>Where it is, what you need the footage for, and roughly when. We'll come back with a price, usually within a day.</p>
                 <ul class="contact-details">
                     <li><span class="mono">Email</span><a href="mailto:hello@ascotphotography.uk">hello@ascotphotography.uk</a></li>
-                    <li><span class="mono">WhatsApp</span><a href="https://wa.me/" class="wa-link" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
+                    <li><span class="mono">WhatsApp</span><a href="https://wa.me/" class="wa-link" data-track="WhatsApp click" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
                     <li><span class="mono">Hours</span>Mon–Fri 9–6, weekends by arrangement</li>
                 </ul>
             </div>
@@ -400,6 +401,7 @@
                     throw new Error(reason || res.status);
                 }
                 contactForm.reset();
+                if (window.track) window.track('Enquiry sent', { form: 'contact' }, true);
                 statusEl.textContent = "Thanks, we've got it. We'll reply by email shortly.";
             } catch (err) {
                 console.error('Contact form failed:', err);
