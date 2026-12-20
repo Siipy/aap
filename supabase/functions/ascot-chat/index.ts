@@ -133,8 +133,9 @@ async function openai(messages: unknown[], withTools: boolean) {
     body: JSON.stringify({
       model: MODEL,
       messages,
-      max_completion_tokens: 1200, // includes reasoning tokens
-      reasoning_effort: 'low',
+      max_completion_tokens: 1200,
+      // GPT-5.4 models reject function tools with any other reasoning effort on chat completions.
+      reasoning_effort: 'none',
       ...(withTools ? { tools: TOOLS, tool_choice: 'auto', parallel_tool_calls: false } : {}),
     }),
   });
