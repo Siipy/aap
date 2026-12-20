@@ -44,7 +44,7 @@ Open ascotphotography.uk, click **Ask us a question** and send a test enquiry wi
 
 ## Cost and limits
 
-- Model: `gpt-4o-mini`, roughly £0.0005 per message. $10 lasts a long time.
+- Model: `gpt-5.4-nano`, roughly £0.001 per message. $10 lasts a long time.
 - At most **200 chat messages a day** for the whole site and **30 per visitor**. After that the chat tells people to email you, until midnight (UTC).
 - To change these, add secrets `DAILY_LIMIT` or `VISITOR_LIMIT` with a number. `OPENAI_MODEL` switches the model.
 - Formspree's free plan includes 50 emails a month, shared with the contact form. Enquiries are always saved in the dashboard even if that runs out.

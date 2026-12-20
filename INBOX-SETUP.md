@@ -73,4 +73,4 @@ If nothing happens, check **Supabase > Edge Functions > inbound-email > Logs**, 
 
 ## Cost
 
-One `gpt-4o-mini` call per new email, roughly a tenth of a penny each.
+One `gpt-5.4-nano` call per new email, roughly a tenth of a penny each.
