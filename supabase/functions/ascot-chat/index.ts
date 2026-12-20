@@ -6,12 +6,12 @@
 // Secrets (Supabase > Edge Functions > Secrets):
 //   OPENAI_API_KEY      required
 //   DISCORD_WEBHOOK_URL optional: a Discord message for every new enquiry
-//   OPENAI_MODEL        optional, default gpt-4o-mini
+//   OPENAI_MODEL        optional, default gpt-5.4-nano
 //   DAILY_LIMIT         optional, max chat messages per day for the whole site (default 200)
 //   VISITOR_LIMIT       optional, max chat messages per visitor per day (default 30)
 
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') ?? '';
-const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini';
+const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-5.4-nano';
 const DAILY_LIMIT = Number(Deno.env.get('DAILY_LIMIT')) || 200;
 const VISITOR_LIMIT = Number(Deno.env.get('VISITOR_LIMIT')) || 30;
 const DISCORD_WEBHOOK_URL = Deno.env.get('DISCORD_WEBHOOK_URL') ?? '';
@@ -133,8 +133,8 @@ async function openai(messages: unknown[], withTools: boolean) {
     body: JSON.stringify({
       model: MODEL,
       messages,
-      temperature: 0.4,
-      max_tokens: 350,
+      max_completion_tokens: 1200, // includes reasoning tokens
+      reasoning_effort: 'low',
       ...(withTools ? { tools: TOOLS, tool_choice: 'auto', parallel_tool_calls: false } : {}),
     }),
   });

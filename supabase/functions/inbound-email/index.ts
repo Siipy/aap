@@ -21,14 +21,14 @@
 //                          otherwise anything filtered out would only be visible in Resend.
 //   INBOUND_DAILY_LIMIT    optional: most emails handled a day, default 100
 //   AUTO_REPLY_DAILY_LIMIT optional: most AI replies a day, default 20
-//   OPENAI_MODEL           optional: default gpt-4o-mini
+//   OPENAI_MODEL           optional: default gpt-5.4-nano
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
 const RESEND_READ_KEY = Deno.env.get('RESEND_INBOUND_KEY') || RESEND_API_KEY;
 const WEBHOOK_SECRET = Deno.env.get('RESEND_WEBHOOK_SECRET') ?? '';
 const EMAIL_FROM = Deno.env.get('EMAIL_FROM') ?? '';
 const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') ?? '';
-const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-4o-mini';
+const MODEL = Deno.env.get('OPENAI_MODEL') || 'gpt-5.4-nano';
 const FORWARD_TO = (Deno.env.get('FORWARD_TO') || 'dylan@alcoy.co.uk').trim();
 const FORWARD_SKIPPED = (Deno.env.get('FORWARD_SKIPPED') ?? 'true').toLowerCase() !== 'false';
 const INBOUND_DAILY_LIMIT = Number(Deno.env.get('INBOUND_DAILY_LIMIT')) || 100;
@@ -226,8 +226,8 @@ async function analyse(subject: string, body: string): Promise<Row> {
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL,
-      temperature: 0.3,
-      max_tokens: 500,
+      max_completion_tokens: 1500, // includes reasoning tokens
+      reasoning_effort: 'low',
       messages: [
         { role: 'system', content: `You sort the inbox of ascotvisuals and write a short first reply to new enquiries.\n\nAbout the business (only use these facts):\n${BUSINESS}\n\n${REPLY_RULES}` },
         { role: 'user', content: `Subject: ${subject.slice(0, 200)}\n\n${body.slice(0, 4000)}` },
@@ -283,8 +283,8 @@ async function continueChat(lead: Row, history: Row[], latest: string, lastTurn:
     headers: { Authorization: `Bearer ${OPENAI_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model: MODEL,
-      temperature: 0.3,
-      max_tokens: 400,
+      max_completion_tokens: 1200, // includes reasoning tokens
+      reasoning_effort: 'low',
       messages: [
         { role: 'system', content: `${rules}\n\nAbout the business (only use these facts):\n${BUSINESS}` },
         { role: 'user', content: `What we know so far:\n${known}\n\nThe conversation so far:\n${convo}\n\nTheir new email:\n${latest.slice(0, 3000)}` },
