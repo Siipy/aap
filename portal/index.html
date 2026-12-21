@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Client portal | ascotvisuals</title>
+    <meta name="description" content="Check the progress of your shoot with ascotvisuals.">
+    <meta name="robots" content="noindex">
+    <link rel="canonical" href="https://ascotphotography.uk/portal/">
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://heeucijwwrmswehrhhyi.supabase.co">
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="/analytics.js" defer></script>
+    <style>
+        :root { --paper: #f3f1ec; --ink: #161616; --soft: #5c5a55; --rule: #d6d2c9; --dark: #121313; --accent: #c4501d; --ok: #2f7a4b;
+            --serif: 'Fraunces', Georgia, serif; --sans: 'Inter Tight', system-ui, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace; --g: clamp(16px, 4vw, 56px); }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased; }
+        a { color: inherit; }
+        [hidden] { display: none !important; }
+        .mono { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+        .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0; }
+
+        header { display: flex; justify-content: space-between; align-items: center; padding: 18px var(--g); border-bottom: 1px solid var(--rule); }
+        .logo { font-family: var(--serif); font-size: 24px; letter-spacing: -.02em; text-decoration: none; }
+        .logo b { color: var(--accent); font-weight: 400; }
+        header .back { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--soft); }
+        header .back:hover { color: var(--ink); }
+
+        /* code entry */
+        .gate { min-height: 64vh; display: grid; place-items: center; padding: 60px var(--g); }
+        .gate.small { min-height: 0; padding: 40px var(--g) 0; }
+        .gate-box { width: min(520px, 100%); text-align: center; }
+        .gate h1 { font-family: var(--serif); font-weight: 300; font-size: clamp(44px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; margin: 14px 0 16px; }
+        .gate h1 em { color: var(--accent); }
+        .gate p { color: var(--soft); margin: 0 0 28px; }
+        .gate.small h1, .gate.small > .gate-box > p:not(.message) { display: none; }
+        .lookup { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+        .lookup input { width: min(300px, 100%); height: 56px; padding: 0 18px; text-align: center; font: 500 22px var(--mono); letter-spacing: .14em; text-transform: uppercase; border: 1px solid var(--rule); background: #fff; border-radius: 999px; color: var(--ink); }
+        .lookup input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 0 26px; min-height: 56px; font: 600 15px var(--sans); cursor: pointer; text-decoration: none; }
+        .btn:disabled { opacity: .6; cursor: wait; }
+        .btn.acc { background: var(--accent); min-height: 48px; }
+        .hint { margin-top: 18px; color: var(--soft); font-size: 14px; }
+        .message { margin: 22px auto 0; max-width: 460px; color: var(--soft); }
+        .message.error { color: #9b2c12; background: #fbeee8; border: 1px solid #f0cdbf; border-radius: 10px; padding: 14px 18px; }
+        .message.error button { display: block; margin: 10px auto 0; background: none; border: 0; font: 600 14px var(--sans); color: var(--ink); text-decoration: underline; cursor: pointer; }
+
+        /* project view */
+        .proj { padding: 40px var(--g) 90px; max-width: 1180px; margin: 0 auto; animation: in .6s ease both; }
+        @keyframes in { from { opacity: 0; transform: translateY(14px); } }
+        .hello { display: flex; justify-content: space-between; align-items: end; gap: 30px; flex-wrap: wrap; border-bottom: 1px solid var(--rule); padding-bottom: 30px; }
+        .hello h2 { font-family: var(--serif); font-weight: 300; font-size: clamp(36px, 5vw, 60px); line-height: 1.02; margin: 10px 0 0; letter-spacing: -.03em; }
+        .hello h2 em { color: var(--accent); }
+        .hello .sub { color: var(--soft); margin: 10px 0 0; }
+        .ring { --p: 0; width: 112px; height: 112px; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--rule) 0); display: grid; place-items: center; flex: none; transition: --p .8s; }
+        .ring div { width: 90px; height: 90px; border-radius: 50%; background: var(--paper); display: grid; place-items: center; text-align: center; font: 500 22px/1.1 var(--mono); }
+        .ring small { display: block; font-size: 10px; letter-spacing: .08em; color: var(--soft); }
+        .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; margin-top: 36px; align-items: start; }
+        .grid.solo { grid-template-columns: 1fr; max-width: 760px; }
+        .card { background: #fff; border: 1px solid var(--rule); border-radius: 12px; padding: 26px; }
+        .card h3 { margin: 0 0 14px; font-family: var(--serif); font-weight: 400; font-size: 24px; letter-spacing: -.01em; }
+        .steps { list-style: none; margin: 0; padding: 0; }
+        .steps li { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; padding: 15px 0; border-bottom: 1px solid #eee9e0; align-items: start; }
+        .steps li:last-child { border-bottom: 0; }
+        .dot { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--rule); display: grid; place-items: center; font-size: 13px; color: #fff; margin-top: 1px; }
+        .done .dot { background: var(--ok); border-color: var(--ok); }
+        .current .dot { border-color: var(--accent); box-shadow: 0 0 0 5px rgba(196,80,29,.14); }
+        .current .dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.4s infinite; }
+        @keyframes pulse { 50% { transform: scale(.6); opacity: .5; } }
+        .steps strong { display: block; font-weight: 600; }
+        .steps .d { color: var(--soft); font-size: 15px; display: block; }
+        .steps .link { display: inline-block; margin-top: 6px; font-weight: 600; font-size: 15px; color: var(--accent); }
+        .steps time { color: var(--soft); white-space: nowrap; }
+        .pay { background: var(--dark); color: #eee; border: 0; }
+        .pay .amt { font-family: var(--serif); font-size: 44px; font-weight: 300; margin: 4px 0 14px; line-height: 1.1; }
+        .pay p { color: #aaa69e; margin: 0 0 20px; font-size: 15px; }
+        .pay.paid { background: #e7f1ea; color: var(--ink); }
+        .pay.paid p { color: var(--soft); margin: 0; }
+        .help p { margin: 0 0 10px; color: var(--soft); font-size: 15px; }
+        .help a { font-weight: 600; }
+        .photos { margin-top: 40px; }
+        .photos-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
+        .photos-head h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0; }
+        .photos-head a { font-weight: 600; }
+        .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+        .photo-grid button { padding: 0; border: 0; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #ddd8ce; cursor: zoom-in; }
+        .photo-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
+        .photo-grid button:hover img { transform: scale(1.04); }
+
+        .viewer { position: fixed; inset: 0; z-index: 50; background: rgba(18,19,19,.96); color: #eee; display: flex; flex-direction: column; }
+        .viewer-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--g); font-family: var(--mono); font-size: 13px; }
+        .viewer-bar .actions { display: flex; gap: 18px; align-items: center; }
+        .viewer-bar a, .viewer-bar button { color: #fff; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
+        .viewer-stage { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 10px 20px; min-height: 0; }
+        .viewer-stage img { max-width: calc(100% - 120px); max-height: 100%; object-fit: contain; }
+        .viewer .nav { background: none; border: 1px solid rgba(255,255,255,.3); color: #fff; width: 46px; height: 46px; border-radius: 50%; font-size: 18px; cursor: pointer; flex: none; }
+
+        footer { border-top: 1px solid var(--rule); padding: 24px var(--g); display: flex; justify-content: space-between; color: var(--soft); flex-wrap: wrap; gap: 10px; }
+        @media (max-width: 860px) {
+            .grid { grid-template-columns: 1fr; }
+            .photo-grid { grid-template-columns: 1fr 1fr; }
+            .viewer-stage img { max-width: 100%; }
+            .viewer .nav { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <a class="logo" href="../">ascot<b>visuals</b></a>
+        <a class="back" href="../">Back to site ↗</a>
+    </header>
+
+    <section class="gate" id="gate">
+        <div class="gate-box">
+            <p class="eyebrow">Client portal</p>
+            <h1>Check on your <em>shoot.</em></h1>
+            <p>Enter the code from your confirmation email to see where your project is up to.</p>
+            <form class="lookup" id="lookupForm">
+                <label for="codeInput" class="mono" style="position:absolute;left:-9999px">Your code</label>
+                <input id="codeInput" type="text" placeholder="ABC123" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                <button class="btn" id="lookupBtn" type="submit">Open my project →</button>
+            </form>
+            <p class="message" id="loading" role="status" hidden>Looking that up…</p>
+            <p class="message error" id="error" role="alert" hidden></p>
+            <p class="hint">Lost your code? Reply to any email from us, or <a href="../#contact">get in touch</a>.</p>
+        </div>
+    </section>
+
+    <section class="proj" id="proj" aria-live="polite" hidden>
+        <div class="hello">
+            <div>
+                <p class="eyebrow" id="projLabel"></p>
+                <h2 id="greeting"></h2>
+                <p class="sub" id="statusLine" hidden></p>
+            </div>
+            <div class="ring" id="ring"><div id="ringText"></div></div>
+        </div>
+
+        <div class="grid" id="grid">
+            <div class="card">
+                <h3>Progress</h3>
+                <ol class="steps" id="steps"></ol>
+            </div>
+            <div class="side" id="side" style="display:flex;flex-direction:column;gap:20px">
+                <div class="card pay" id="pay" hidden></div>
+                <div class="card help">
+                    <h3>Questions?</h3>
+                    <p>Reply to any of our emails, or message us through the site. Quote your code so we can find your project.</p>
+                    <a href="../#contact">Get in touch →</a>
+                </div>
+            </div>
+        </div>
+
+        <section class="photos" id="delivery" hidden>
+            <div class="photos-head">
+                <h3 id="deliveryTitle">Your gallery</h3>
+                <a id="downloadAll" href="#" target="_blank" rel="noopener" hidden>Download all ↓</a>
+            </div>
+            <div class="photo-grid" id="photoGrid"></div>
+        </section>
+    </section>
+
+    <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+        <div class="viewer-bar">
+            <span id="viewerCount"></span>
+            <div class="actions">
+                <a id="viewerDownload" href="#" target="_blank" rel="noopener">Download</a>
+                <button type="button" id="viewerClose">Close</button>
+            </div>
+        </div>
+        <div class="viewer-stage">
+            <button type="button" class="nav" id="viewerPrev" aria-label="Previous photo">←</button>
+            <img id="viewerImg" alt="">
+            <button type="button" class="nav" id="viewerNext" aria-label="Next photo">→</button>
+        </div>
+    </div>
+
+    <footer class="mono"><span>ascotvisuals · Ascot, Berkshire</span><span>CAA-certified · Public liability insured</span><a href="../terms/">Terms</a></footer>
+
+    <script>
+        // Same database as the dashboard. The publishable key is meant to be public:
+        // visitors can only look up one project by its exact code.
+        const DB = { url: 'https://heeucijwwrmswehrhhyi.supabase.co', key: 'sb_publishable_gZzhCQRqSJFPXVeTNf9WBA_c4Sjsh9Q' };
+        const $ = id => document.getElementById(id);
+        const STATUS = { completed: 'Done', current: 'Now', pending: 'Next' };
+
+        const safeUrl = v => /^https?:\/\//i.test(v || '') ? v : '';
+        const firstName = name => (name || '').trim().split(/\s+/)[0] || '';
+        function fmtDate(v) {
+            const d = v ? new Date(v) : null;
+            return d && !isNaN(d) ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+        }
+        function el(tag, cls, text) {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (text) n.textContent = text;
+            return n;
+        }
+
+        async function findProject(code) {
+            const res = await fetch(`${DB.url}/rest/v1/rpc/get_project_by_code`, {
+                method: 'POST',
+                headers: { apikey: DB.key, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_code: code })
+            });
+            if (!res.ok) throw new Error(`Lookup failed (${res.status})`);
+            const text = await res.text();
+            return text ? JSON.parse(text) : null;
+        }
+
+        async function lookUp(code) {
+            code = (code || '').trim().toUpperCase();
+            const input = $('codeInput');
+            if (!code) { input.focus(); return; }
+            input.value = code;
+            $('error').hidden = true;
+            $('loading').hidden = false;
+            $('lookupBtn').disabled = true;
+            try {
+                const project = await findProject(code);
+                if (project) {
+                    showProject(project);
+                    history.replaceState(null, '', `?code=${encodeURIComponent(code)}`);
+                } else {
+                    showError(`We couldn't find a project with the code ${code}. Check it matches the one in your email.`);
+                }
+            } catch (err) {
+                console.error(err);
+                showError('Something went wrong loading your project. Please try again in a minute.');
+            } finally {
+                $('loading').hidden = true;
+                $('lookupBtn').disabled = false;
+            }
+        }
+
+        function showError(text) {
+            const box = $('error');
+            box.textContent = text;
+            const retry = el('button', '', 'Try another code');
+            retry.type = 'button';
+            retry.addEventListener('click', () => { box.hidden = true; $('codeInput').select(); $('codeInput').focus(); });
+            box.appendChild(retry);
+            box.hidden = false;
+        }
+
+        function showProject(data) {
+            const steps = Array.isArray(data.steps) ? data.steps : [];
+            const done = steps.filter(s => s.status === 'completed').length;
+            const hasCurrent = steps.some(s => s.status === 'current');
+            const allDone = steps.length > 0 && done === steps.length;
+            const pct = steps.length ? Math.round(((done + (hasCurrent ? .5 : 0)) / steps.length) * 100) : 0;
+
+            const name = firstName(data.clientName);
+            const label = [`Project ${data.code}`, data.projectName && data.projectName !== data.clientName ? data.projectName : ''].filter(Boolean).join(' · ');
+            $('projLabel').textContent = label;
+            const greeting = $('greeting');
+            greeting.textContent = `${name ? `Hi ${name}, ` : ''}${allDone ? 'your project is ' : 'your project is '}`;
+            greeting.appendChild(el('em', '', allDone ? 'all done.' : pct >= 50 ? 'well underway.' : 'underway.'));
+            $('statusLine').textContent = data.currentStatus ? `Right now: ${data.currentStatus}` : '';
+            $('statusLine').hidden = !data.currentStatus;
+            $('ring').style.setProperty('--p', pct);
+            $('ringText').innerHTML = '';
+            $('ringText').append(`${pct}%`, el('small', '', 'done'));
+
+            const list = $('steps');
+            list.innerHTML = '';
+            steps.forEach((step, i) => {
+                const status = STATUS[step.status] ? step.status : 'pending';
+                const li = el('li', status === 'completed' ? 'done' : status);
+                li.appendChild(el('span', 'dot', status === 'completed' ? '✓' : ''));
+                const body = el('div');
+                body.appendChild(el('strong', '', step.title || `Step ${i + 1}`));
+                if (step.description) body.appendChild(el('span', 'd', step.description));
+                const url = safeUrl(step.url);
+                if (url) {
+                    const a = el('a', 'link', `${step.urlLabel || 'View'} ↗`);
+                    a.href = url; a.target = '_blank'; a.rel = 'noopener';
+                    body.appendChild(a);
+                }
+                li.appendChild(body);
+                li.appendChild(el('time', 'mono', status === 'pending' ? STATUS.pending : (fmtDate(step.date) || STATUS[status])));
+                list.appendChild(li);
+            });
+
+            showPayment(data.payment);
+            showDelivery(Array.isArray(data.delivery) ? data.delivery : [], safeUrl(data.downloadUrl));
+
+            $('gate').classList.add('small');
+            $('proj').hidden = false;
+        }
+
+        function showPayment(p) {
+            const box = $('pay');
+            box.innerHTML = '';
+            const url = p && safeUrl(p.url);
+            box.hidden = !url;
+            if (!url) return;
+            box.classList.toggle('paid', Boolean(p.paid));
+            box.appendChild(el('span', 'mono', p.paid ? 'Paid' : 'Balance due'));
+            if (p.amount) box.appendChild(el('div', 'amt', p.amount));
+            if (p.paid) {
+                box.appendChild(el('p', '', 'Thank you, your payment has been received.'));
+            } else {
+                box.appendChild(el('p', '', 'Pay securely by card through Stripe.'));
+                const a = el('a', 'btn acc', `${p.label || 'Pay now'} →`);
+                a.href = url; a.target = '_blank'; a.rel = 'noopener';
+                box.appendChild(a);
+            }
+        }
+
+        // ---------- Gallery and viewer ----------
+        let photos = [], photoIndex = 0;
+        const downloadUrl = src => /\/storage\/v1\/object\/public\//.test(src) ? `${src}${src.includes('?') ? '&' : '?'}download=` : src;
+        function showDelivery(items, allUrl) {
+            photos = items.filter(p => safeUrl(p && p.src));
+            const grid = $('photoGrid');
+            grid.innerHTML = '';
+            $('delivery').hidden = !photos.length && !allUrl;
+            $('deliveryTitle').textContent = photos.length ? `Your gallery · ${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'Your files';
+            $('downloadAll').hidden = !allUrl;
+            if (allUrl) $('downloadAll').href = allUrl;
+            photos.forEach((p, i) => {
+                const b = el('button');
+                b.type = 'button';
+                b.setAttribute('aria-label', `Open photo ${i + 1}`);
+                const img = el('img');
+                img.src = safeUrl(p.thumb) || p.src;
+                img.alt = p.title || '';
+                img.loading = 'lazy';
+                b.appendChild(img);
+                b.addEventListener('click', () => openViewer(i));
+                grid.appendChild(b);
+            });
+        }
+        function openViewer(i) {
+            photoIndex = (i + photos.length) % photos.length;
+            const p = photos[photoIndex];
+            $('viewerImg').src = p.src;
+            $('viewerImg').alt = p.title || '';
+            $('viewerDownload').href = downloadUrl(p.src);
+            $('viewerCount').textContent = `${photoIndex + 1} / ${photos.length}`;
+            $('viewerPrev').hidden = $('viewerNext').hidden = photos.length < 2;
+            if ($('viewer').hidden) { $('viewer').hidden = false; document.body.style.overflow = 'hidden'; $('viewerClose').focus(); }
+        }
+        function closeViewer() { $('viewer').hidden = true; document.body.style.overflow = ''; }
+        $('viewerClose').addEventListener('click', closeViewer);
+        $('viewerPrev').addEventListener('click', () => openViewer(photoIndex - 1));
+        $('viewerNext').addEventListener('click', () => openViewer(photoIndex + 1));
+        $('viewer').addEventListener('click', e => { if (e.target.classList.contains('viewer-stage')) closeViewer(); });
+        document.addEventListener('keydown', e => {
+            if ($('viewer').hidden) return;
+            if (e.key === 'Escape') closeViewer();
+            if (e.key === 'ArrowLeft') openViewer(photoIndex - 1);
+            if (e.key === 'ArrowRight') openViewer(photoIndex + 1);
+        });
+        let touchX = null;
+        $('viewer').addEventListener('touchstart', e => { touchX = e.changedTouches[0].screenX; }, { passive: true });
+        $('viewer').addEventListener('touchend', e => {
+            if (touchX === null) return;
+            const dx = e.changedTouches[0].screenX - touchX;
+            touchX = null;
+            if (Math.abs(dx) > 50) openViewer(photoIndex + (dx < 0 ? 1 : -1));
+        });
+
+        $('lookupForm').addEventListener('submit', e => { e.preventDefault(); lookUp($('codeInput').value); });
+
+        // Links like /portal/?code=ABC123 open the project straight away.
+        const linkCode = new URLSearchParams(location.search).get('code');
+        if (linkCode) lookUp(linkCode); else $('codeInput').focus();
+    </script>
+</body>
+</html>
