@@ -126,6 +126,13 @@ function cleanMessages(input: unknown): ChatMessage[] | null {
   return out.length && out[out.length - 1].role === 'user' ? out : null;
 }
 
+// GPT-5 models love em dashes, which read as machine-written. Swap them for commas.
+const NO_DASHES = '\n\nNever use em dashes or en dashes; use commas, full stops or brackets instead.';
+export function noDashes(s: string): string {
+  return s.replace(/\s*\u2014\s*/g, ', ').replace(/\s+\u2013\s+/g, ', ').replace(/,\s*([.,!?;:)])/g, '$1').replace(/(^|\n), /g, '$1');
+}
+const parseNoDashes = (text: string) => JSON.parse(text, (_k, v) => (typeof v === 'string' ? noDashes(v) : v));
+
 async function openai(messages: unknown[], withTools: boolean) {
   const res = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -226,12 +233,12 @@ Deno.serve(async (req) => {
     const system = leadSent
       ? `${SYSTEM_PROMPT}\n\nThis visitor's enquiry has already been sent. Do not take it again; if they want to add something, tell them to reply to our email or email ${CONTACT_EMAIL}.`
       : SYSTEM_PROMPT;
-    const convo: unknown[] = [{ role: 'system', content: system }, ...messages];
+    const convo: unknown[] = [{ role: 'system', content: system + NO_DASHES }, ...messages];
 
     const first = await openai(convo, !leadSent);
     const call = first.tool_calls?.[0];
     if (!call) {
-      const reply = first.content ?? '';
+      const reply = noDashes(first.content ?? '');
       await saveConversation(body.conversationId, [...messages, { role: 'assistant', content: reply }], leadSent);
       return json({ reply }, 200, headers);
     }
@@ -242,7 +249,7 @@ Deno.serve(async (req) => {
 
     convo.push(first, { role: 'tool', tool_call_id: call.id, content: JSON.stringify(result.ok ? { ok: true } : result) });
     const second = await openai(convo, false);
-    const reply = second.content ?? '';
+    const reply = noDashes(second.content ?? '');
     await saveConversation(body.conversationId, [...messages, { role: 'assistant', content: reply }], leadSent || result.ok);
     return json({ reply, lead: result.ok ? result.lead : null }, 200, headers);
   } catch (err) {
