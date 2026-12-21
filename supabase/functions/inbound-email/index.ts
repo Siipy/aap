@@ -299,15 +299,17 @@ async function continueChat(lead: Row, history: Row[], latest: string, lastTurn:
 const FALLBACK_REPLY = "Thanks for getting in touch with ascotvisuals. We have your email and we'll get back to you personally, usually within a day. If you can, reply with what the job is, where it is and roughly when, so the quote can be as accurate as possible.";
 
 // Belt and braces: if the AI's reply strays into prices, dates or claims, send the fixed reply instead.
-export function safeReply(text: string, fallback = FALLBACK_REPLY): string {
+// senderName: the client's own name. A client who is also called Dylan may be greeted by name.
+export function safeReply(text: string, fallback = FALLBACK_REPLY, senderName = ''): string {
   const t = (text || '').trim();
   if (!t || t.length > 900) return fallback;
   const banned = [
     /[£$€]|\b\d+\s?(gbp|pounds?|quid|k)\b|\bprice|\bcost|\bcharge|\bfee|\brate\b|discount|free of charge|\bdeposit/i,
     /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+\d|\b\d{1,2}(st|nd|rd|th)\b|\b\d{1,2}[/.-]\d{1,2}\b|tomorrow|next week|this week|available on|availability/i,
     /\bcaa\b|insur|licen[cs]e|certif|permit|guarantee|promise/i,
-    /\bdylan\b|https?:\/\/|www\./i,
+    /https?:\/\/|www\./i,
   ];
+  if (!/\bdylan\b/i.test(senderName)) banned.push(/\bdylan\b/i);
   return banned.some(rx => rx.test(t)) ? fallback : t;
 }
 
@@ -452,7 +454,7 @@ async function handle(emailId: string, logId: string, event: Row) {
         const missing = Array.isArray(ai.missing) ? ai.missing.filter((x: string) => MISSING_ITEMS.includes(x)) : [];
         const handover = lastTurn || ai.reluctant === true || missing.length === 0;
         replyText = await sendAutoReply(from, update.name || lead.name, subject, String(email.message_id ?? event.message_id ?? ''),
-          handover && (reluctantText || ai.reluctant === true || /\?/.test(String(ai.reply))) ? HANDOVER_REPLY : safeReply(ai.reply, handover ? HANDOVER_REPLY : FALLBACK_REPLY));
+          handover && (reluctantText || ai.reluctant === true || /\?/.test(String(ai.reply))) ? HANDOVER_REPLY : safeReply(ai.reply, handover ? HANDOVER_REPLY : FALLBACK_REPLY, String(update.name || lead.name || '')));
         repliedAt = new Date().toISOString();
         transcript.push({ role: 'assistant', content: replyText, ...(handover ? { done: true } : {}) });
         if (handover) stopNote = 'The AI now has the basic details (or reached its limit) and has handed over to you.';
@@ -512,7 +514,7 @@ async function handle(emailId: string, logId: string, event: Row) {
   else {
     try {
       const nothingMissing = Array.isArray(ai.missing) && ai.missing.length === 0 && !aiNote;
-      replyText = await sendAutoReply(from, name, subject, String(email.message_id ?? event.message_id ?? ''), safeReply(ai.reply));
+      replyText = await sendAutoReply(from, name, subject, String(email.message_id ?? event.message_id ?? ''), safeReply(ai.reply, FALLBACK_REPLY, name));
       repliedAt = new Date().toISOString();
       await db(`chat_leads?id=eq.${lead.id}`, 'PATCH', {
         transcript: [...lead.transcript, { role: 'assistant', content: replyText, ...(nothingMissing ? { done: true } : {}) }],
