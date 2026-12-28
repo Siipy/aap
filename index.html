@@ -61,12 +61,20 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="chat.css">
+    <link rel="stylesheet" href="home.css">
+    <script>
+        // Decide before anything shows whether this browser gets the 3D flight, so the page never jumps.
+        // Without it (old browsers, reduced motion) the same content shows as plain photos and text.
+        if (window.WebGL2RenderingContext && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            document.documentElement.classList.add('flying');
+        }
+    </script>
     <script src="/analytics.js" defer></script>
 </head>
-<body>
+<body class="home">
 
     <header class="site-header" id="top">
-        <a href="#top" class="wordmark">ascotvisuals</a>
+        <a href="#top" class="wordmark">ascot<b>visuals</b></a>
         <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <nav id="site-nav" class="site-nav">
             <a href="#work">Work</a>
@@ -77,164 +85,213 @@
         </nav>
     </header>
 
+    <!-- Every 3D view on the page is drawn on this one canvas, behind the text (see flight.js and home.js) -->
+    <canvas class="sky" id="sky" aria-hidden="true"></canvas>
+
     <main>
-        <!-- Hero -->
-        <section class="hero">
-            <img src="images/hero-lake-district.jpg" alt="" class="hero-img">
-            <div class="hero-inner">
-                <p class="mono hero-coords">51.41° N &nbsp;0.68° W</p>
-                <h1>Drone photography &amp; film,<br>shot from Ascot.</h1>
-                <p class="hero-sub">Property, events, construction and landscapes across Berkshire and the South East, plus anywhere else you need us.</p>
-                <a href="#contact" class="link-arrow light">Tell us about your project</a>
+        <!-- Opening: fly through the valley, then climb over the White Horse -->
+        <section class="flight" id="flight">
+            <div class="flight-view">
+                <div class="valley">
+                    <img id="valley-photo" class="ground-photo" src="images/home/valley-2210.webp" width="2210" height="1350" alt="The Langdale Pikes rising above fields and stone walls in the Lake District, from the air" fetchpriority="high">
+                    <div class="shade" aria-hidden="true"></div>
+                    <div class="valley-text">
+                        <h1>Drone photography &amp; film, shot from Ascot.</h1>
+                        <p>Property, events, construction and landscapes across Berkshire and the South East, plus anywhere else you need us.</p>
+                        <p class="actions"><a href="#contact" class="btn">Get a quote</a><a href="#work" class="quiet-link">See the work</a></p>
+                    </div>
+                    <p class="place">Great Langdale, Lake District</p>
+                    <p class="cue" aria-hidden="true">Scroll to fly in</p>
+                </div>
+
+                <div class="horse">
+                    <img id="horse-photo" class="ground-photo" src="images/home/horse-1600.webp" width="1600" height="900" alt="The Uffington White Horse, a long chalk figure cut into a green hillside, from the air" loading="lazy">
+                    <div class="shade" aria-hidden="true"></div>
+                    <h2 class="from-ground">From the ground it’s a&nbsp;strip of chalk.</h2>
+                    <div class="from-air">
+                        <p class="as-h2">From the air it’s a horse.</p>
+                        <p>The Uffington White Horse is 111 metres long, about 3,000 years old, and only makes sense from above. So does a plot of land, a building site, or a house in its garden.</p>
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Work -->
-        <section id="work" class="section">
-            <div class="section-head">
+        <!-- Aerial work -->
+        <section id="work" class="section work">
+            <div class="work-intro">
                 <h2>Recent work</h2>
-                <p class="mono">Stills / 2024–25</p>
+                <p>Coast, countryside and city, all shot from the air. Open any photo to see it full size.</p>
             </div>
+            <figure class="shot beach" data-depth="beach">
+                <button type="button" class="open-photo"><img src="images/home/beach-1456.webp" srcset="images/home/beach-800.webp 800w, images/home/beach-1456.webp 1456w" sizes="(max-width: 900px) 100vw, 64vw" width="1456" height="900" alt="A white sand beach and clear green water on the Scottish coast" loading="lazy"></button>
+                <figcaption>Beach <span>Scotland</span></figcaption>
+            </figure>
+            <figure class="shot temple" data-depth="temple">
+                <button type="button" class="open-photo"><img src="images/home/temple-1448.webp" srcset="images/home/temple-800.webp 800w, images/home/temple-1448.webp 1448w" sizes="(max-width: 900px) 100vw, 58vw" width="1448" height="900" alt="A temple with orange tiled roofs in the middle of Bangkok, from above" loading="lazy"></button>
+                <figcaption>Temple <span>Bangkok</span></figcaption>
+            </figure>
+            <figure class="shot skyline" data-depth="skyline">
+                <button type="button" class="open-photo"><img src="images/home/skyline-1472.webp" srcset="images/home/skyline-800.webp 800w, images/home/skyline-1472.webp 1472w" sizes="(max-width: 900px) 100vw, 70vw" width="1472" height="900" alt="Hundreds of towers under a pale evening sky in Bangkok" loading="lazy"></button>
+                <figcaption>Skyline <span>Bangkok</span></figcaption>
+            </figure>
+            <figure class="shot hill-fort" data-depth="hill-fort">
+                <button type="button" class="open-photo"><img src="images/home/hill-fort-1600.webp" srcset="images/home/hill-fort-800.webp 800w, images/home/hill-fort-1600.webp 1600w" sizes="100vw" width="1600" height="769" alt="The banks of Uffington Castle hill fort with yellow rapeseed fields behind" loading="lazy"></button>
+                <figcaption>Hill fort <span>Uffington, Oxfordshire</span></figcaption>
+            </figure>
+        </section>
 
-            <div class="work-grid">
-                <figure class="w-large">
-                    <img src="images/countryside-path.jpg" alt="A winding path beside a drystone wall, seen from directly above" loading="lazy">
-                    <figcaption><span>Countryside</span><span class="mono">UK</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="images/uffington-castle.jpg" alt="Uffington Castle hill fort surrounded by green and yellow fields" loading="lazy">
-                    <figcaption><span>Hill fort</span><span class="mono">Uffington, UK</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="images/scottish-coast.jpg" alt="A white sand beach and turquoise water on the Scottish coast" loading="lazy">
-                    <figcaption><span>Beach</span><span class="mono">Scotland, UK</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="images/chalk-horse.jpg" alt="The Uffington White Horse chalk figure from above" loading="lazy">
-                    <figcaption><span>Chalk horse</span><span class="mono">Uffington, UK</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="images/bangkok-skyline.jpg" alt="Bangkok skyline" loading="lazy">
-                    <figcaption><span>Skyline</span><span class="mono">Bangkok, TH</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="images/bangkok-temple.jpg" alt="A temple in Bangkok from above" loading="lazy">
-                    <figcaption><span>Temple</span><span class="mono">Bangkok, TH</span></figcaption>
-                </figure>
+        <!-- Film: each button names a clip; add or reorder clips here only -->
+        <section id="film" class="section section-dark film">
+            <div class="film-side">
+                <h2>Film</h2>
+                <p>Real clips, shot in 4K. Pick one to play it.</p>
+                <ol class="clips">
+                    <li><button type="button" data-clip="https://archive.org/download/0306_20250505/0306.mp4" aria-pressed="true">GWR train <span>Dorking</span></button></li>
+                    <li><button type="button" data-clip="https://archive.org/download/0330_20250505/0330.mp4" aria-pressed="false">Intersection <span>Reading</span></button></li>
+                    <li><button type="button" data-clip="https://archive.org/download/0333_20250505/0333.mp4" aria-pressed="false">Chalk horse <span>Uffington</span></button></li>
+                    <li><button type="button" data-clip="https://archive.org/download/0505_20250505_20250505/0505.mp4" aria-pressed="false">Temple <span>Bangkok</span></button></li>
+                    <li><button type="button" data-clip="https://archive.org/download/0506_20250505/0506.mp4" aria-pressed="false">Conrad Tower <span>Bangkok</span></button></li>
+                    <li><button type="button" data-clip="https://archive.org/download/0507_20250505/0507.mp4" aria-pressed="false">Long-tail boat <span>Bangkok</span></button></li>
+                </ol>
+            </div>
+            <div class="stage">
+                <video id="stage-video" muted loop playsinline preload="none" src="https://archive.org/download/0306_20250505/0306.mp4" aria-label="GWR train, Dorking"></video>
+                <button type="button" class="stage-toggle" id="stage-toggle">Pause</button>
             </div>
         </section>
 
         <!-- Ground level -->
-        <section id="ground" class="section section-tight">
-            <div class="section-head">
+        <section id="ground" class="section ground">
+            <div class="ground-head">
                 <h2>On the ground</h2>
-                <p class="mono">Street, product &amp; client stills</p>
+                <p>We shoot at street level too. Sunninghill Village Barbers wanted their shop on camera: the cuts, the tools and the dog.</p>
             </div>
-
-            <div class="ground-grid">
-                <figure>
-                    <img src="images/shard-day.jpg" alt="Looking up the glass facade of The Shard under grey clouds" loading="lazy">
-                    <figcaption><span>The Shard</span><span class="mono">London, UK</span></figcaption>
+            <div class="row">
+                <figure class="shot" style="--shape: .803">
+                    <button type="button" class="open-photo"><img src="images/home/barbers-dog-1067.webp" srcset="images/home/barbers-dog-560.webp 560w, images/home/barbers-dog-1067.webp 1067w" sizes="(max-width: 700px) 100vw, 33vw" width="1067" height="1328" alt="A black and tan dog sitting by the leather barber chairs" loading="lazy"></button>
+                    <figcaption>Village Barbers <span>Sunninghill</span></figcaption>
                 </figure>
-                <figure>
-                    <img src="images/shard-night.jpg" alt="The Shard against a deep blue night sky, framed by tree branches" loading="lazy">
-                    <figcaption><span>The Shard at night</span><span class="mono">London, UK</span></figcaption>
+                <figure class="shot" style="--shape: .792">
+                    <button type="button" class="open-photo"><img src="images/home/barbers-comb-1067.webp" srcset="images/home/barbers-comb-560.webp 560w, images/home/barbers-comb-1067.webp 1067w" sizes="(max-width: 700px) 50vw, 33vw" width="1067" height="1347" alt="Close-up of a barber cutting hair with comb and scissors" loading="lazy"></button>
+                    <figcaption>Village Barbers <span>Sunninghill</span></figcaption>
                 </figure>
-                <figure>
-                    <img src="images/national-rail.jpg" alt="Glowing red National Rail sign on a brick station wall at night" loading="lazy">
-                    <figcaption><span>National Rail</span><span class="mono">London, UK</span></figcaption>
-                </figure>
-                <figure>
-                    <img src="images/village-barbers.jpg" alt="Close-up of a barber cutting hair with comb and scissors" loading="lazy">
-                    <figcaption><span>Village Barbers</span><span class="mono">Sunninghill, UK</span></figcaption>
-                </figure>
-                <figure class="g-wide">
-                    <img src="images/citroen-ds.jpg" alt="Maroon classic Citroën DS in a white gallery space" loading="lazy">
-                    <figcaption><span>Citroën DS</span><span class="mono">London, UK</span></figcaption>
-                </figure>
-                <figure class="g-wide">
-                    <img src="images/vinegar-yard.jpg" alt="Graffiti-covered train carriage with giant ant sculptures at Vinegar Yard" loading="lazy">
-                    <figcaption><span>Vinegar Yard</span><span class="mono">London, UK</span></figcaption>
+                <figure class="shot" style="--shape: .803">
+                    <button type="button" class="open-photo"><img src="images/home/barbers-clippers-1067.webp" srcset="images/home/barbers-clippers-560.webp 560w, images/home/barbers-clippers-1067.webp 1067w" sizes="(max-width: 700px) 50vw, 33vw" width="1067" height="1328" alt="A gloved hand trimming hair with clippers" loading="lazy"></button>
+                    <figcaption>Village Barbers <span>Sunninghill</span></figcaption>
                 </figure>
             </div>
-        </section>
-
-        <!-- Film -->
-        <section id="film" class="section section-dark">
-            <div class="section-head">
-                <h2>Film</h2>
-                <p class="mono">4K / clips play as you scroll</p>
+            <div class="row">
+                <figure class="shot" style="--shape: 1.5">
+                    <button type="button" class="open-photo"><img src="images/home/citroen-ds-1600.webp" srcset="images/home/citroen-ds-800.webp 800w, images/home/citroen-ds-1600.webp 1600w" sizes="(max-width: 700px) 100vw, 50vw" width="1600" height="1067" alt="Maroon classic Citroën DS in a white gallery space" loading="lazy"></button>
+                    <figcaption>Citroën DS <span>London</span></figcaption>
+                </figure>
+                <figure class="shot" style="--shape: .667">
+                    <button type="button" class="open-photo"><img src="images/home/national-rail-1067.webp" srcset="images/home/national-rail-560.webp 560w, images/home/national-rail-1067.webp 1067w" sizes="(max-width: 700px) 50vw, 25vw" width="1067" height="1600" alt="Glowing red National Rail sign on a brick station wall at night" loading="lazy"></button>
+                    <figcaption>National Rail <span>London</span></figcaption>
+                </figure>
+                <figure class="shot" style="--shape: .768">
+                    <button type="button" class="open-photo"><img src="images/home/shard-day-1067.webp" srcset="images/home/shard-day-560.webp 560w, images/home/shard-day-1067.webp 1067w" sizes="(max-width: 700px) 50vw, 25vw" width="1067" height="1389" alt="Looking up the glass face of The Shard under grey clouds" loading="lazy"></button>
+                    <figcaption>The Shard <span>London</span></figcaption>
+                </figure>
             </div>
-
-            <div class="film-grid">
-                <figure class="f-wide">
-                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0306_20250505/0306.mp4"></video>
-                    <figcaption><span>GWR train</span><span class="mono">Dorking, UK</span></figcaption>
+            <div class="row">
+                <figure class="shot" style="--shape: .768">
+                    <button type="button" class="open-photo"><img src="images/home/shard-night-1067.webp" srcset="images/home/shard-night-560.webp 560w, images/home/shard-night-1067.webp 1067w" sizes="(max-width: 700px) 50vw, 25vw" width="1067" height="1389" alt="The Shard against a deep blue night sky, framed by branches" loading="lazy"></button>
+                    <figcaption>The Shard at night <span>London</span></figcaption>
                 </figure>
-                <figure>
-                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0330_20250505/0330.mp4"></video>
-                    <figcaption><span>Intersection</span><span class="mono">Reading, UK</span></figcaption>
+                <figure class="shot" style="--shape: 1.5">
+                    <button type="button" class="open-photo"><img src="images/home/vinegar-yard-1600.webp" srcset="images/home/vinegar-yard-800.webp 800w, images/home/vinegar-yard-1600.webp 1600w" sizes="(max-width: 700px) 100vw, 50vw" width="1600" height="1067" alt="Graffiti-covered train carriage with giant ant sculptures at Vinegar Yard" loading="lazy"></button>
+                    <figcaption>Vinegar Yard <span>London</span></figcaption>
                 </figure>
-                <figure>
-                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0333_20250505/0333.mp4"></video>
-                    <figcaption><span>Chalk horse</span><span class="mono">Uffington, UK</span></figcaption>
-                </figure>
-                <figure>
-                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0505_20250505_20250505/0505.mp4"></video>
-                    <figcaption><span>Temple</span><span class="mono">Bangkok, TH</span></figcaption>
-                </figure>
-                <figure>
-                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0506_20250505/0506.mp4"></video>
-                    <figcaption><span>Conrad Tower</span><span class="mono">Bangkok, TH</span></figcaption>
-                </figure>
-                <figure>
-                    <video muted loop playsinline preload="metadata" src="https://archive.org/download/0507_20250505/0507.mp4"></video>
-                    <figcaption><span>Long-tail boat</span><span class="mono">Bangkok, TH</span></figcaption>
-                </figure>
+                <div class="row-note" style="--shape: .667">
+                    <p>Want stills from the ground as well as the air? Mention it when you get in touch.</p>
+                    <a href="#contact" class="quiet-link">Get a quote</a>
+                </div>
             </div>
         </section>
 
         <!-- Services -->
-        <section id="services" class="section">
-            <div class="section-head">
-                <h2>What we do</h2>
-            </div>
-
-            <ol class="services">
-                <li>
-                    <span class="mono num">01</span>
+        <section id="services" class="section offers">
+            <h2>What we do</h2>
+            <div class="offer-grid">
+                <article class="offer">
+                    <svg class="plan" viewBox="0 0 360 240" data-look="194 118" aria-hidden="true">
+                        <path class="land" d="M-5 217c96-8 206 8 370-6M-5 232c96-8 206 8 370-6M60 34l228-10 18 180-256 4zM207 213c0-20 7-38 4-61M225 212c-2-20 5-38 3-60"/>
+                        <g class="tree"><circle cx="82" cy="56" r="13"/><circle cx="104" cy="44" r="9"/><circle cx="74" cy="82" r="8"/><circle cx="266" cy="46" r="12"/><circle cx="284" cy="70" r="8"/><circle cx="78" cy="180" r="14"/><circle cx="100" cy="190" r="8"/><circle cx="286" cy="176" r="11"/><circle cx="122" cy="62" r="6"/></g>
+                        <path class="solid" d="M148 88h68v24h24v40h-44v-18h-48z"/>
+                        <path class="ridge" d="M148 88l23 23-23 23M171 111h25l20-23M196 111l22 21v20M240 112l-22 20M196 134l22-2M240 152l-22-20"/>
+                        <circle class="planned" cx="194" cy="118" r="84"/>
+                        <path class="flown" d="M278 118a84 84 0 1 1-168 0 84 84 0 1 1 168 0"/>
+                        <g class="craft" transform="translate(278 118) rotate(180)"><path class="sees" d="M0 0l62-24v48z"/><circle class="drone" r="6"/></g>
+                    </svg>
                     <h3>Property</h3>
                     <p>Stills and short video that show a home or development in context: the plot, the garden, the views, the walk to the station. Ready for Rightmove, brochures and social.</p>
-                    <a href="drone-property-photography/" class="link-arrow service-more">More on this</a>
-                </li>
-                <li>
-                    <span class="mono num">02</span>
+                    <a href="drone-property-photography/" class="quiet-link">More on property</a>
+                </article>
+                <article class="offer">
+                    <svg class="plan" viewBox="0 0 360 240" aria-hidden="true">
+                        <path class="verge" d="M-20 196c70 4 98-68 150-84s84 38 132 6 56-82 122-88"/>
+                        <path class="road" d="M-20 196c70 4 98-68 150-84s84 38 132 6 56-82 122-88"/>
+                        <g class="tree"><circle cx="58" cy="118" r="13"/><circle cx="80" cy="98" r="9"/><circle cx="40" cy="100" r="8"/><circle cx="184" cy="78" r="12"/><circle cx="206" cy="64" r="8"/><circle cx="222" cy="170" r="14"/><circle cx="196" cy="182" r="9"/><circle cx="306" cy="136" r="11"/><circle cx="326" cy="118" r="8"/><circle cx="122" cy="176" r="10"/></g>
+                        <path class="land" d="M-5 62c60 10 90-30 150-24s110-18 150-46M150 245c20-24 60-34 110-30s80-14 105-26"/>
+                        <path class="flown" d="M-20 196c70 4 98-68 150-84s84 38 132 6"/>
+                        <path class="track" d="M-20 196c70 4 98-68 150-84s84 38 132 6 56-82 122-88"/>
+                        <rect class="subject" x="-10" y="-5" width="20" height="10" rx="3.5" transform="translate(306 66) rotate(-58)"/>
+                        <g class="craft" transform="translate(262 118) rotate(-44)"><path class="sees" d="M0 0l58-20v40z"/><circle class="drone" r="6"/></g>
+                    </svg>
                     <h3>Film</h3>
                     <p>Aerial footage for adverts, events and promos, shot in 4K. We can hand over raw clips for your editor or deliver a finished cut.</p>
-                    <a href="aerial-event-filming/" class="link-arrow service-more">More on this</a>
-                </li>
-                <li>
-                    <span class="mono num">03</span>
+                    <a href="aerial-event-filming/" class="quiet-link">More on film</a>
+                </article>
+                <article class="offer">
+                    <svg class="plan" viewBox="0 0 360 240" data-look="down" aria-hidden="true">
+                        <path class="land" d="M44 30l268-8 14 196-296 6zM-5 60c18 2 30 0 45-4M326 200c14 2 26 2 40-2"/>
+                        <path class="land" d="M176 132c-4-34 30-58 66-52s52 34 40 62-42 36-70 30-34-18-36-40zM192 128c-2-24 22-40 48-36s36 24 28 44-30 26-50 22-24-14-26-30zM208 126c0-14 14-24 31-22s23 16 18 28-19 16-32 14-17-10-17-20zM224 124c0-7 7-11 15-10s11 8 8 14-9 7-15 6-8-5-8-10z"/>
+                        <path class="solid" d="M66 170h52v26H66z"/>
+                        <path class="ticks" d="M92 49v6M89 52h6M136 49v6M133 52h6M180 49v6M177 52h6M224 49v6M221 52h6M268 49v6M265 52h6M92 77v6M89 80h6M136 77v6M133 80h6M180 77v6M177 80h6M224 77v6M221 80h6M268 77v6M265 80h6M92 105v6M89 108h6M136 105v6M133 108h6M180 105v6M177 108h6M224 105v6M221 108h6M268 105v6M265 108h6M92 133v6M89 136h6M136 133v6M133 136h6M180 133v6M177 136h6M224 133v6M221 136h6M268 133v6M265 136h6M92 161v6M89 164h6M136 161v6M133 164h6M180 161v6M177 164h6M224 161v6M221 164h6M268 161v6M265 164h6M92 189v6M89 192h6M136 189v6M133 192h6M180 189v6M177 192h6M224 189v6M221 192h6M268 189v6M265 192h6"/>
+                        <path class="flown" d="M70 52H290a14 14 0 0 1 0 28H70a14 14 0 0 0 0 28H290a14 14 0 0 1 0 28H70a14 14 0 0 0 0 28H290a14 14 0 0 1 0 28H70"/>
+                        <g class="craft" transform="translate(70 192)"><rect class="sees" x="-24" y="-17" width="48" height="34"/><circle class="drone" r="6"/></g>
+                    </svg>
                     <h3>Survey &amp; mapping</h3>
                     <p>Orthomosaics, progress photos and volume measurements for construction, farms and land development. Repeat flights from the same points so you can compare over time.</p>
-                    <a href="construction-drone-survey/" class="link-arrow service-more">More on this</a>
-                </li>
-            </ol>
+                    <a href="construction-drone-survey/" class="quiet-link">More on survey</a>
+                </article>
+            </div>
             <p class="areas-line">Working across Ascot, Windsor, Sunningdale, Bracknell, Wokingham, Maidenhead and Reading. <a href="areas/">See the areas we cover</a>.</p>
+        </section>
+
+        <!-- How a job runs: the path in the photo lights up step by step -->
+        <section id="how" class="route">
+            <div class="route-view">
+                <img id="path-photo" class="ground-photo" src="images/home/path-1469.webp" width="1469" height="900" alt="A pale path winding uphill beside a drystone wall, from above" loading="lazy">
+                <div class="tracker">
+                    <div class="tracker-head">
+                        <h2>How a job runs</h2>
+                        <div class="ring" aria-hidden="true"><span></span></div>
+                    </div>
+                    <ol class="steps">
+                        <li><span class="dot" aria-hidden="true"></span><div><strong>Tell us about it</strong><div class="more"><p>Send the address, what you need and your deadline. We check the airspace and come back with a price, usually within a day.</p></div></div></li>
+                        <li><span class="dot" aria-hidden="true"></span><div><strong>We plan the flight</strong><div class="more"><p>Permissions, a site risk assessment and a weather check. If the weather turns, we agree a new date.</p></div></div></li>
+                        <li><span class="dot" aria-hidden="true"></span><div><strong>We fly it</strong><div class="more"><p>4K video and high-res stills, from the heights and angles your job needs.</p></div></div></li>
+                        <li><span class="dot" aria-hidden="true"></span><div><strong>You get the files</strong><div class="more"><p>Edited, sized for where you need them, and ready to download from your own client portal.</p></div></div></li>
+                    </ol>
+                    <p class="tracker-foot">Your project code shows where your job is up to at any point. <a href="portal/">Open the client portal</a></p>
+                </div>
+            </div>
         </section>
 
         <!-- About -->
         <section id="about" class="section about">
-            <img src="images/coast.jpg" alt="Rocky coastline meeting the sea" loading="lazy" class="about-img">
+            <img src="images/home/coast-1456.webp" srcset="images/home/coast-800.webp 800w, images/home/coast-1456.webp 1456w" sizes="(max-width: 860px) 100vw, 50vw" width="1456" height="900" alt="Layered black rock running down into a dark blue sea" loading="lazy" class="about-img">
             <div class="about-text">
                 <h2>About</h2>
                 <p class="lede">ascotvisuals is a small drone studio set up in 2024, based a few minutes from the racecourse.</p>
                 <p>We fly CAA-certified and fully insured, and we handle the planning (airspace checks, permissions, site risk assessments) so you don't have to. Most jobs are in Berkshire, Surrey and Oxfordshire, but we travel.</p>
                 <dl class="facts">
-                    <div><dt class="mono">Based</dt><dd>Ascot, Berkshire</dd></div>
-                    <div><dt class="mono">Licensing</dt><dd>CAA-certified pilots</dd></div>
-                    <div><dt class="mono">Insurance</dt><dd>Public liability cover</dd></div>
-                    <div><dt class="mono">Output</dt><dd>4K video, high-res stills</dd></div>
+                    <div><dt>Based</dt><dd>Ascot, Berkshire</dd></div>
+                    <div><dt>Licensing</dt><dd>CAA-certified pilots</dd></div>
+                    <div><dt>Insurance</dt><dd>Public liability cover</dd></div>
+                    <div><dt>Output</dt><dd>4K video, high-res stills</dd></div>
                 </dl>
             </div>
         </section>
@@ -254,9 +311,9 @@
                 <h2>Tell us about the job.</h2>
                 <p>Where it is, what you need the footage for, and roughly when. We'll come back with a price, usually within a day.</p>
                 <ul class="contact-details">
-                    <li><span class="mono">Email</span><a href="mailto:hello@ascotphotography.uk">hello@ascotphotography.uk</a></li>
-                    <li><span class="mono">WhatsApp</span><a href="https://wa.me/" class="wa-link" data-track="WhatsApp click" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
-                    <li><span class="mono">Hours</span>Mon–Fri 9–6, weekends by arrangement</li>
+                    <li><span>Email</span><a href="mailto:hello@ascotphotography.uk">hello@ascotphotography.uk</a></li>
+                    <li><span>WhatsApp</span><a href="https://wa.me/" class="wa-link" data-track="WhatsApp click" target="_blank" rel="noopener">Message us on WhatsApp</a></li>
+                    <li><span>Hours</span>Mon–Fri 9–6, weekends by arrangement</li>
                 </ul>
             </div>
 
@@ -265,7 +322,7 @@
                     <label>Name<input type="text" name="name" required autocomplete="name"></label>
                     <label>Email<input type="email" name="email" required autocomplete="email"></label>
                 </div>
-                <label>Phone <span class="optional">optional</span><input type="tel" name="phone" autocomplete="tel"></label>
+                <label><span>Phone <span class="optional">optional</span></span><input type="tel" name="phone" autocomplete="tel"></label>
                 <label>Type of job
                     <select name="service">
                         <option value="">Choose one</option>
@@ -287,12 +344,25 @@
 
     <footer class="site-footer">
         <span>&copy; <span id="year">2025</span> ascotvisuals</span>
-        <span class="mono">Ascot, Berkshire, UK</span>
+        <span>Ascot, Berkshire, UK</span>
         <a href="areas/">Areas we cover</a>
         <a href="terms/">Terms</a>
         <a href="portal/">Client portal</a>
         <a href="#top">Back to top ↑</a>
     </footer>
+
+    <!-- Full-size photo viewer -->
+    <dialog class="viewer" id="viewer" aria-label="Photo viewer">
+        <div class="viewer-bar">
+            <p id="viewer-title"></p>
+            <div><span id="viewer-count"></span><button type="button" id="viewer-close">Close</button></div>
+        </div>
+        <div class="viewer-stage">
+            <button type="button" class="viewer-step" id="viewer-prev" aria-label="Previous photo">←</button>
+            <img id="viewer-photo" alt="">
+            <button type="button" class="viewer-step" id="viewer-next" aria-label="Next photo">→</button>
+        </div>
+    </dialog>
 
     <script>
         // Reviews: paste real client reviews here (with their permission) and the section appears.
@@ -327,12 +397,6 @@
         // Year
         document.getElementById('year').textContent = new Date().getFullYear();
 
-        // Header: solid once scrolled past the hero
-        const header = document.querySelector('.site-header');
-        const onScroll = () => header.classList.toggle('scrolled', window.scrollY > window.innerHeight * 0.6);
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-
         // Mobile menu
         const toggle = document.querySelector('.menu-toggle');
         const nav = document.getElementById('site-nav');
@@ -346,18 +410,6 @@
             toggle.setAttribute('aria-expanded', 'false');
             toggle.textContent = 'Menu';
         }));
-
-        // Videos: play while on screen, pause when off (skip autoplay for reduced motion)
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const videos = document.querySelectorAll('.film-grid video');
-        if (reduceMotion) {
-            videos.forEach(v => v.controls = true);
-        } else {
-            const io = new IntersectionObserver(entries => {
-                entries.forEach(e => e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause());
-            }, { threshold: 0.5 });
-            videos.forEach(v => io.observe(v));
-        }
 
         // Contact form -> email via Formspree
         const contactForm = document.getElementById('contact-form');
@@ -421,5 +473,6 @@
         };
     </script>
     <script src="chat.js" defer></script>
+    <script type="module" src="home.js"></script>
 </body>
 </html>
