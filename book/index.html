@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Request a shoot date | ascotvisuals</title>
+    <meta name="description" content="See which days we're free and ask for one. Drone photos, film and surveys in Ascot, across Berkshire and beyond. Nothing is booked until you've accepted the quote.">
+    <link rel="canonical" href="https://ascotphotography.uk/book/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ascotvisuals">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:url" content="https://ascotphotography.uk/book/">
+    <meta property="og:title" content="Request a shoot date | ascotvisuals">
+    <meta property="og:description" content="See which days we're free and ask for one. Drone photos, film and surveys in Ascot, across Berkshire and beyond.">
+    <meta property="og:image" content="https://ascotphotography.uk/images/social-preview.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" type="image/png" href="../favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://heeucijwwrmswehrhhyi.supabase.co" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="../chat.css">
+    <link rel="stylesheet" href="book.css">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "ascotvisuals",
+      "item": "https://ascotphotography.uk/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Request a shoot date",
+      "item": "https://ascotphotography.uk/book/"
+    }
+  ]
+}
+    </script>
+    <script src="/analytics.js" defer></script>
+</head>
+<body class="subpage">
+
+    <header class="site-header scrolled" id="top">
+        <a href="../" class="wordmark">ascotvisuals</a>
+        <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <nav id="site-nav" class="site-nav">
+            <a href="../#work">Work</a>
+            <a href="../#film">Film</a>
+            <a href="../#services">Services</a>
+            <a href="../areas/">Areas</a>
+            <a href="../#contact" class="nav-cta">Get a quote</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="page-hero page-hero-text-only">
+            <div class="page-hero-text">
+                <p class="mono crumbs"><a href="../">ascotvisuals</a> / Request a date</p>
+                <h1>Request a shoot date</h1>
+                <p class="lede">Pick a day we're free and tell us about the job. We'll check the site and the airspace, then email you a price, usually within a day.</p>
+            </div>
+        </section>
+
+        <section class="section book" id="book">
+            <!-- One of these shows at a time: a note, the form, or the thank-you. book.js picks which. -->
+            <div class="book-notes" role="status">
+                <noscript><p>The calendar needs JavaScript. Email <a href="mailto:hello@ascotphotography.uk">hello@ascotphotography.uk</a> instead and tell us roughly when suits you.</p></noscript>
+                <p id="note-loading" hidden>Checking which days are free…</p>
+                <p id="note-off" hidden>We're not taking date requests online at the moment. <a href="../#contact">Send an enquiry</a> with a rough date and we'll find a day with you.</p>
+                <p id="note-full" hidden>There are no free days left in the calendar right now. <a href="../#contact">Send an enquiry</a> with a rough date and we'll see what we can do.</p>
+                <p id="note-failed" hidden>We couldn't load the calendar. <button type="button" class="text-button" id="try-again">Try again</button>, or <a href="../#contact">send an enquiry</a> with a rough date.</p>
+            </div>
+
+            <form id="book-form" class="contact-form book-form" data-track-form="date request" hidden>
+                <div class="book-col">
+                    <h2>When</h2>
+                    <div class="cal">
+                        <div class="cal-top">
+                            <button type="button" class="cal-move" id="cal-back" aria-label="Previous month">←</button>
+                            <h3 id="cal-title" aria-live="polite"></h3>
+                            <button type="button" class="cal-move" id="cal-on" aria-label="Next month">→</button>
+                        </div>
+                        <table aria-labelledby="cal-title">
+                            <thead>
+                                <tr><th scope="col" abbr="Monday">Mon</th><th scope="col" abbr="Tuesday">Tue</th><th scope="col" abbr="Wednesday">Wed</th><th scope="col" abbr="Thursday">Thu</th><th scope="col" abbr="Friday">Fri</th><th scope="col" abbr="Saturday">Sat</th><th scope="col" abbr="Sunday">Sun</th></tr>
+                            </thead>
+                            <tbody id="cal-days"></tbody>
+                        </table>
+                        <p id="cal-key" class="cal-key" aria-live="polite"></p>
+                    </div>
+
+                    <div class="picks">
+                        <button type="button" class="pick" id="pick-first" aria-pressed="true"><span>First choice</span><strong>Pick a day above</strong></button>
+                        <button type="button" class="pick" id="pick-second" aria-pressed="false" hidden><span>Second choice</span><strong></strong></button>
+                        <button type="button" class="text-button" id="drop-second" hidden>Remove second choice</button>
+                    </div>
+
+                    <fieldset class="chips">
+                        <legend>Time of day</legend>
+                        <label><input type="radio" name="part" value="any" checked><span>Any time</span></label>
+                        <label><input type="radio" name="part" value="morning"><span>Morning</span></label>
+                        <label><input type="radio" name="part" value="afternoon"><span>Afternoon</span></label>
+                        <label><input type="radio" name="part" value="sunset"><span>Around sunset</span></label>
+                        <p id="sunset-note" hidden></p>
+                    </fieldset>
+                </div>
+
+                <div class="book-col">
+                    <h2>The job</h2>
+                    <label>Type of job
+                        <select name="job">
+                            <option value="">Choose one</option>
+                            <option>Property</option>
+                            <option>Film</option>
+                            <option>Survey &amp; mapping</option>
+                            <option>Event</option>
+                            <option>Something else</option>
+                        </select>
+                    </label>
+                    <label><span>Where is it? <span class="optional">postcode or nearest town</span></span><input type="text" name="place" required maxlength="200"></label>
+                    <label><span>What do you need? <span class="optional">optional</span></span><textarea name="details" rows="4" maxlength="3000"></textarea></label>
+                    <h2>Your details</h2>
+                    <div class="field-row">
+                        <label>Name<input type="text" name="name" required maxlength="120" autocomplete="name"></label>
+                        <label>Email<input type="email" name="email" required maxlength="200" autocomplete="email"></label>
+                    </div>
+                    <label><span>Phone <span class="optional">optional</span></span><input type="tel" name="phone" maxlength="40" autocomplete="tel"></label>
+                    <!-- Spam trap: hidden from people, bots tend to fill it in -->
+                    <input type="text" name="_gotcha" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+                    <div class="book-send">
+                        <p id="book-summary"></p>
+                        <button type="submit" class="btn">Send request</button>
+                        <p class="form-status" id="book-status" role="status"></p>
+                        <p class="book-small">This is a request, not a booking. Nothing is booked or charged until you've accepted our quote. <a href="../terms/">Terms</a></p>
+                    </div>
+                </div>
+            </form>
+
+            <div id="book-done" class="book-done" tabindex="-1" hidden>
+                <h2 id="done-title"></h2>
+                <p class="book-asked" id="done-asked"></p>
+                <ol class="page-list numbered">
+                    <li><h3>We check it</h3><p>The day, the site and the airspace above it.</p></li>
+                    <li><h3>We send a price</h3><p>By email to <span id="done-email"></span>, usually within a day.</p></li>
+                    <li><h3>You say yes</h3><p>Once you've accepted the quote and paid any deposit it asks for, the day is yours.</p></li>
+                </ol>
+                <p class="book-small">Changed your mind, or spotted a mistake? Email <a href="mailto:hello@ascotphotography.uk">hello@ascotphotography.uk</a>.</p>
+            </div>
+        </section>
+
+        <section class="section page-faq"><div class="section-head"><h2>Questions</h2></div><details><summary>Is the day booked once I send this?</summary><p>Not yet. We check it and email you a quote first. The day is booked once you've accepted the quote and paid any deposit it asks for.</p></details><details><summary>What if the weather is bad?</summary><p>We watch the forecast and move the shoot to the next clear day that suits you, at no extra cost.</p></details><details><summary>Can I move the shoot later?</summary><p>Yes. It's free if you tell us at least 48 hours before.</p></details><details><summary>Can you do weekends?</summary><p>Often, yes. If the weekend you want isn't free in the calendar, send an enquiry and ask.</p></details></section>
+        <section class="section page-cta">
+            <h2>Don't have a day in mind?</h2>
+            <p>Tell us where it is, what you need and roughly when. We'll come back with a price, usually within a day.</p>
+            <p class="page-cta-links"><a href="../#contact" class="btn">Send an enquiry</a> <a class="wa-link link-arrow" href="https://wa.me/" target="_blank" rel="noopener">Message on WhatsApp</a></p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>&copy; <span id="year">2026</span> ascotvisuals</span>
+        <span class="mono">Ascot, Berkshire, UK</span>
+        <a href="../areas/">Areas we cover</a>
+        <a href="../terms/">Terms</a>
+        <a href="./">Request a date</a>
+        <a href="../portal/">Client portal</a>
+        <a href="#top">Back to top ↑</a>
+    </footer>
+
+    <script>
+        document.getElementById('year').textContent = new Date().getFullYear();
+        const WHATSAPP_NUMBER = '447424175646';
+        document.querySelectorAll('.wa-link').forEach(a => {
+            a.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent('Hi, I found ascotvisuals online and would like a quote.')}`;
+        });
+        const toggle = document.querySelector('.menu-toggle');
+        const nav = document.getElementById('site-nav');
+        toggle.addEventListener('click', () => {
+            const open = nav.classList.toggle('open');
+            toggle.setAttribute('aria-expanded', open);
+            toggle.textContent = open ? 'Close' : 'Menu';
+        });
+    </script>
+    <script src="book.js"></script>
+    <script>
+        window.ASCOT_CHAT = {
+            endpoint: 'https://heeucijwwrmswehrhhyi.supabase.co/functions/v1/ascot-chat',
+            formspree: 'https://formspree.io/f/mljbyngv'
+        };
+    </script>
+    <script src="../chat.js" defer></script>
+</body>
+</html>
