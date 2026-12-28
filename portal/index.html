@@ -369,6 +369,7 @@
             const a = el('a');
             a.href = url;
             a.download = name;
+            a.dataset.track = 'Portal download';   // otherwise analytics.js records the file's address
             document.body.appendChild(a);
             a.click();
             a.remove();
