@@ -46,6 +46,18 @@
 .site-header.on-paper { color: var(--ink); }
 .site-header.on-paper:not(.scrolled) .nav-cta:hover { color: var(--paper); background: var(--ink); border-color: var(--ink); }
 
+/* keeps the menu readable over bright sky */
+.home .site-header::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -36px;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(10, 18, 8, .5), rgba(10, 18, 8, 0));
+    transition: opacity .4s;
+}
+.home .site-header.on-paper::before, .home .site-header.scrolled::before { opacity: 0; }
+
 /* ---------- Opening ---------- */
 
 .sky { display: none; }
@@ -63,9 +75,7 @@
 .valley .ground-photo { position: absolute; inset: 0; height: 100%; }
 .shade { position: absolute; inset: 0; pointer-events: none; }
 .valley .shade {
-    background:
-        linear-gradient(to top, rgba(10, 18, 8, .72), rgba(10, 18, 8, .34) 34%, rgba(10, 18, 8, 0) 66%),
-        linear-gradient(to bottom, rgba(10, 18, 8, .34), rgba(10, 18, 8, 0) 16%);
+    background: linear-gradient(to top, rgba(10, 18, 8, .72), rgba(10, 18, 8, .34) 34%, rgba(10, 18, 8, 0) 66%);
 }
 .valley-text { position: relative; padding: 0 var(--gutter) clamp(36px, 8svh, 84px); max-width: 880px; }
 .valley h1 { font-size: clamp(40px, 5.6vw, 82px); margin: 0 0 22px; }
@@ -82,7 +92,7 @@
 /* Flying: one pinned view, with the canvas behind it and the text timed to the scroll (home.js) */
 
 .flying .sky { display: block; position: fixed; inset: 0; z-index: 0; width: 100%; height: 100vh; height: 100lvh; }
-.flying .flight { position: relative; z-index: 1; height: 560vh; height: 560svh; }
+.flying .flight { position: relative; z-index: 1; height: 520vh; height: 520svh; }
 .flying .flight-view { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 .flying .valley, .flying .horse { position: absolute; inset: 0; min-height: 0; padding: 0; background: none; }
 .flying .ground-photo { position: absolute; inset: 0; width: 1px; height: 1px; opacity: 0; margin: 0; }
@@ -90,7 +100,8 @@
 .flying .valley.lit { color: #fff; }
 .flying .valley .shade, .flying .from-ground, .flying .from-air, .flying .horse .shade, .flying .place, .flying .cue { opacity: 0; }
 .flying .place { display: none; }
-.flying .cue { display: block; }
+.flying .cue { display: block; position: absolute; left: 0; right: 0; bottom: 30px; padding: 0; text-align: center; }
+.cue::after { content: ''; display: block; width: 1px; height: 26px; margin: 10px auto -30px; background: currentColor; }
 .flying .valley .btn:hover { background: #fff; color: var(--ink); }
 
 .flying .horse { display: block; pointer-events: none; }
@@ -101,7 +112,7 @@
 .flying .from-ground { position: absolute; left: var(--gutter); top: clamp(92px, 15svh, 150px); max-width: 11em; }
 .flying .from-air {
     position: absolute;
-    inset: auto var(--gutter) clamp(32px, 7svh, 72px);
+    inset: auto var(--gutter) clamp(84px, 11svh, 116px);
     display: grid;
     grid-template-columns: 1fr minmax(0, 500px);
     gap: 24px 64px;
@@ -308,6 +319,15 @@
     .flying .ring { width: 54px; height: 54px; }
     .flying .ring span { width: 42px; height: 42px; font-size: 12px; }
 }
+
+.pins { display: none; }
+.flying .pins { display: block; position: absolute; inset: 0; height: 100vh; height: 100lvh; overflow: hidden; pointer-events: none; }
+.pins span, .marker { position: absolute; left: 0; top: 0; display: grid; place-items: center; border-radius: 50%; }
+.pins span { width: 34px; height: 34px; margin: -17px; background: #fff; color: var(--ink); font: 600 15px var(--sans); box-shadow: 0 2px 10px rgba(10, 30, 0, .35); transition: background-color .3s, color .3s; }
+.pins .now { background: var(--accent); color: #fff; }
+.pins .done { background: #2f7a4b; color: transparent; }
+.pins .done::after { content: ''; position: absolute; width: 12px; height: 6px; margin-top: -4px; border: solid #fff; border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg); }
+.marker { width: 16px; height: 16px; margin: -8px; background: var(--accent); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(10, 30, 0, .4); transition: opacity .3s; }
 
 /* ---------- About, contact, footer ---------- */
 

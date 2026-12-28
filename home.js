@@ -2,7 +2,7 @@
 // flight plans. The page's own script in index.html does the essentials (form, WhatsApp, menu),
 // so those keep working even if nothing here can run.
 
-import { createFlight } from './flight.js';
+import { createFlight, aim, seen } from './flight.js';
 
 const root = document.documentElement;
 const find = (selector, from = document) => from.querySelector(selector);
@@ -119,157 +119,251 @@ all('.plan').forEach(plan => {
 /* ---------- 3D ---------- */
 
 const header = find('.site-header');
-const flightSection = find('.flight'), flightView = find('.flight-view');
 const canvas = find('#sky');
-
-// Without the 3D views the header only has to turn solid once the first photo is out of the way
-const plainHeader = () => header.classList.toggle('scrolled', scrollY > innerHeight * 0.6);
 
 let flight = null;
 if (root.classList.contains('flying')) {
     try { flight = createFlight(canvas); } catch (err) { console.error('3D views are off:', err); }
-    if (!flight) root.classList.remove('flying');
 }
 if (flight) {
     start3D();
 } else {
-    plainHeader();
-    addEventListener('scroll', plainHeader, { passive: true });
+    // Plain photos: the header only has to turn solid once the first one is out of the way
+    root.classList.remove('flying');
+    const solid = () => header.classList.toggle('scrolled', scrollY > innerHeight * 0.6);
+    solid();
+    addEventListener('scroll', solid, { passive: true });
 }
 
-// A smooth line through a list of camera positions. Each has "at" and any of the numbers below.
+// A smooth line through a list of camera positions, each at its own moment ("at")
 function between(keys, t) {
-    const names = ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'zoom', 'panX', 'panY'];
-    const value = (k, n) => k[n] ?? (n === 'zoom' ? 1 : 0);
-    if (t <= keys[0].at) t = keys[0].at;
-    if (t >= keys.at(-1).at) t = keys.at(-1).at;
+    const last = keys.length - 1;
+    t = clamp(t, keys[0].at, keys[last].at);
     let i = 0;
-    while (i < keys.length - 2 && t > keys[i + 1].at) i++;
-    const a = keys[i], b = keys[i + 1], gap = b.at - a.at, u = (t - a.at) / gap;
-    const slope = (j, n) => (j <= 0 || j >= keys.length - 1) ? 0
-        : (value(keys[j + 1], n) - value(keys[j - 1], n)) / (keys[j + 1].at - keys[j - 1].at);
+    while (i < last - 1 && t > keys[i + 1].at) i++;
+    const a = keys[i], b = keys[i + 1], gap = b.at - a.at, u = (t - a.at) / gap, u2 = u * u, u3 = u2 * u;
+    const value = (key, name) => key[name] ?? (name === 'zoom' ? 1 : 0);
+    const slope = (j, name) => j <= 0 || j >= last ? 0
+        : (value(keys[j + 1], name) - value(keys[j - 1], name)) / (keys[j + 1].at - keys[j - 1].at);
     const out = {};
-    for (const n of names) {
-        const u2 = u * u, u3 = u2 * u;
-        out[n] = (2 * u3 - 3 * u2 + 1) * value(a, n) + (u3 - 2 * u2 + u) * gap * slope(i, n)
-            + (3 * u2 - 2 * u3) * value(b, n) + (u3 - u2) * gap * slope(i + 1, n);
+    for (const name of ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'zoom', 'panX', 'panY']) {
+        out[name] = (2 * u3 - 3 * u2 + 1) * value(a, name) + (u3 - 2 * u2 + u) * gap * slope(i, name)
+            + (3 * u2 - 2 * u3) * value(b, name) + (u3 - u2) * gap * slope(i + 1, name);
     }
     return out;
 }
 
 function start3D() {
-    // Distances are in "nearest ground" units: 1 is how far the closest part of the photo was from the drone.
-    // "at" is in screens scrolled since the top of the section.
-    const VALLEY = {
-        wide: [
-            { at: 0, z: -0.07, y: 0.012, zoom: 1.02, panX: 0.2, panY: 0.2 },
-            { at: 0.7, z: -0.3, y: 0.05, x: -0.02, yaw: 0.015, roll: 0.012, zoom: 1.02 },
-            { at: 1.7, z: -0.8, y: 0.16, x: -0.1, yaw: 0.07, pitch: 0.03, roll: 0.03, zoom: 1.02 }
-        ],
-        tall: [
-            { at: 0, z: -0.07, y: 0.012, zoom: 1.02, panX: 0.02 },
-            { at: 0.7, z: -0.3, y: 0.05, zoom: 1.02, panX: -0.04, roll: 0.012 },
-            { at: 1.7, z: -0.8, y: 0.16, x: -0.04, pitch: 0.03, roll: 0.03, zoom: 1.02, panX: -0.08 }
-        ]
-    };
-    const HILL = {
-        wide: [
-            { at: 1.5, y: -0.55, z: -0.8, x: -0.02, pitch: 0.74 },
-            { at: 2.45, y: -0.52, z: -0.8, x: -0.02, pitch: 0.7 },
-            { at: 3.1, y: -0.3, z: -0.55, pitch: 0.34 },
-            { at: 3.9, z: 0, zoom: 1 },
-            { at: 4.6, z: 0, zoom: 1 }
-        ],
-        tall: [
-            { at: 1.5, y: -0.55, z: -0.8, x: -0.02, pitch: 0.7 },
-            { at: 2.45, y: -0.52, z: -0.8, x: -0.02, pitch: 0.66 },
-            { at: 3.1, y: -0.3, z: -0.55, pitch: 0.34 },
-            { at: 3.9, z: 0, zoom: 1 },
-            { at: 4.6, z: 0, zoom: 1 }
-        ]
-    };
+    const ground = {};                              // photos ready to fly over
+    const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
+    const scenes = [];
+    let last = 0, queued = false;
 
-    const text = {
-        valley: find('.valley'), valleyText: find('.valley-text'), valleyShade: find('.valley .shade'), cue: find('.cue'),
-        ground: find('.from-ground'), air: find('.from-air'), airShade: find('.horse .shade')
-    };
-    const see = (el, amount, rise = 0) => {
+    const picture = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
+    const wholeFile = async img => { img.loading = 'eager'; await img.decode(); return img; };
+    const shape = () => canvas.width / canvas.height;
+    const show = (el, amount, rise = 0) => {
         el.style.opacity = amount;
         el.style.transform = rise ? `translateY(${rise}px)` : '';
         el.style.pointerEvents = amount > 0.5 ? 'auto' : 'none';
     };
-    const picture = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
-    const photo = async img => { img.loading = 'eager'; await img.decode(); return img; };
 
-    const ground = {};
-    const load = {
-        valley: async () => { ground.valley = flight.ground({ photo: await photo(find('#valley-photo')), depth: await picture('images/depth/valley.webp'), far: 14 }); },
-        horse: async () => { ground.horse = flight.ground({ photo: await photo(find('#horse-photo')), depth: await picture('images/depth/horse.webp'), far: 3 }); }
+    /* The opening. Moments are in screens scrolled. Camera positions are measured from where the
+       photo was taken, in units of the distance to the nearest ground: z -0.5 is half way there. */
+
+    const VALLEY = [
+        { at: 0, z: -0.07, y: 0.012, zoom: 1.02 },
+        { at: 0.7, z: -0.32, y: 0.05, x: -0.02, yaw: 0.015, roll: 0.012, zoom: 1.02 },
+        { at: 1.55, z: -0.8, y: 0.16, x: -0.1, yaw: 0.07, pitch: 0.03, roll: 0.03, zoom: 1.02 }
+    ];
+    const HILL = [
+        { at: 1.45, y: -0.54, z: -0.74, pitch: 0.77 },
+        { at: 2.3, y: -0.5, z: -0.73, pitch: 0.7 },
+        { at: 2.95, y: -0.29, z: -0.52, pitch: 0.33 },
+        { at: 3.65 },
+        { at: 4.3 }
+    ];
+    const MIST_CLOSES = [0.9, 1.5], HILL_FROM = 1.47, MIST_OPENS = [1.47, 2.05];
+
+    const opening = {
+        section: find('.flight'), view: find('.flight-view'),
+        valley: find('.valley'), words: find('.valley-text'), shade: find('.valley .shade'), cue: find('.cue'),
+        fromGround: find('.from-ground'), fromAir: find('.from-air'), airShade: find('.horse .shade'),
+        landed: 0,                                  // when the first photo was ready, which starts the mist lifting
+
+        draw(s, now) {
+            const lift = this.landed ? 1 - (1 - clamp((now - this.landed) / 3800)) ** 2.2 : 0;
+            const tall = shape() < 0.95, time = now / 1000;
+            if (s < HILL_FROM && ground.valley) {
+                const camera = between(VALLEY, s);
+                camera.z += (1 - lift) * 0.05;
+                camera.x += pointer.x * 0.022;
+                camera.y -= pointer.y * 0.012;
+                if (tall) { camera.yaw = 0; camera.x *= 0.4; camera.panX = -0.04 - 0.05 * s; } else camera.panX = 0.2;
+                flight.draw(ground.valley, camera, { clear: Math.min(lift, 1 - fade(s, ...MIST_CLOSES)), time });
+            } else if (s >= HILL_FROM && ground.horse) {
+                flight.draw(ground.horse, between(HILL, s), { clear: fade(s, ...MIST_OPENS), time });
+            }
+            this.write(s, lift);
+            return lift < 1 || (s > MIST_CLOSES[0] && s < MIST_OPENS[1]);       // mist drifts, so keep drawing
+        },
+
+        write(s, lift) {
+            const lit = lift > 0.34 && s < 1.12;
+            const gone = fade(s, 0.12, 0.6), below = 1 - fade(s, 1.6, 2), above = fade(s, 3.3, 3.7);
+            this.valley.classList.toggle('lit', lit);
+            show(this.words, 1 - gone, -60 * gone);
+            show(this.cue, fade(lift, 0.8, 1) * (1 - fade(s, 0.02, 0.2)));
+            this.shade.style.opacity = fade(lift, 0.3, 0.75) * (1 - fade(s, 0.2, 0.9));
+            show(this.fromGround, (1 - below) * (1 - fade(s, 2.5, 2.85)), 26 * below);
+            show(this.fromAir, above, 30 * (1 - above));
+            this.airShade.style.opacity = above;
+            header.classList.toggle('on-paper', !lit && s < 3.15);
+        }
+    };
+    // Tabbing to a link in the opening text after it has faded brings it back
+    opening.words.addEventListener('focusin', () => { if (scrollY > innerHeight * 0.5) scrollTo({ top: 0 }); });
+
+    /* How a job runs: the camera follows the path uphill while it lights up behind the marker */
+
+    // The middle of the path in the photo, bottom to top: across, down, how near
+    const PATH = [[.1155, .9955, .9517], [.1293, .9584, .9165], [.1414, .9197, .8821], [.1487, .878, .8425], [.1538, .8354, .8052], [.1592, .793, .7625], [.1619, .7499, .7232], [.169, .708, .6895], [.1757, .6661, .6516], [.1797, .6233, .6179], [.1974, .6044, .5984], [.2237, .6007, .5947], [.2502, .6042, .5955], [.2746, .6149, .6011], [.3003, .6249, .6074], [.324, .6444, .6192], [.3469, .6666, .6321], [.3721, .6783, .6384], [.3958, .6616, .6206], [.4129, .6284, .5869], [.4218, .5878, .554], [.4237, .5446, .5198], [.4252, .5013, .4876], [.4349, .4616, .457], [.4592, .4474, .438], [.4848, .4585, .4465], [.5093, .4754, .4539], [.5344, .49, .4612], [.5595, .5044, .4656], [.5843, .5021, .4624], [.5916, .461, .429], [.5947, .4178, .3992], [.5995, .3754, .3669], [.6208, .3539, .3469], [.645, .3699, .3562], [.6691, .3872, .3657], [.6924, .3686, .3477], [.7112, .3379, .324], [.7274, .3036, .2915], [.7403, .2656, .2585], [.7622, .2411, .2317]];
+    const along = t => {
+        const at = clamp(t) * (PATH.length - 1), i = Math.min(Math.floor(at), PATH.length - 2);
+        return PATH[i].map((v, n) => v + (PATH[i + 1][n] - v) * (at - i));
+    };
+    const STOPS = [0.1, 0.262, 0.596, 0.985];       // where each step sits along the path
+    const LIT = [[0, 0.03], [0.05, STOPS[0]], [0.17, STOPS[0]], [0.33, STOPS[1]], [0.43, STOPS[1]], [0.6, STOPS[2]], [0.68, STOPS[2]], [0.86, 1], [1, 1]];
+    // moment, spot on the path, how close, and where on screen it should sit (across, up)
+    const FOLLOW = {
+        wide: [[0, 0.1, -0.06, -0.6, -0.5], [0.17, 0.12, -0.24, -0.6, -0.4], [0.38, 0.262, -0.4, -0.45, -0.1], [0.64, 0.596, -0.62, -0.3, 0], [0.84, 0.97, -0.85, -0.05, 0.3], [1, 0.5, -0.12, -0.3, 0]],
+        tall: [[0, 0.1, -0.05, -0.1, 0], [0.17, 0.12, -0.2, -0.1, 0.1], [0.38, 0.262, -0.42, -0.05, 0.42], [0.64, 0.596, -0.7, 0.05, 0.42], [0.84, 0.97, -1, 0.05, 0.42], [1, 0.6, -0.12, 0, 0.3]]
     };
 
-    let landed = 0;                 // when the first photo was ready, which starts the mist clearing
-    let place = -1, goal = 0;       // eased and real scroll position, in screens
-    let last = 0, queued = false;
-    const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
+    const route = {
+        section: find('.route'), view: find('.route-view'),
+        steps: all('.steps li'), pins: all('.pins span'), marker: find('.marker'), ring: find('.ring'), percent: find('.ring span'),
 
-    const measure = () => {
+        draw(s) {
+            const g = ground.path;
+            if (!g) return false;
+            const q = clamp(s / (this.section.offsetHeight / this.view.offsetHeight - 1)), wide = shape() > 0.95;
+            let i = LIT.length - 2;
+            while (i > 0 && q < LIT[i][0]) i--;
+            const lit = LIT[i][1] + (LIT[i + 1][1] - LIT[i][1]) * fade(q, LIT[i][0], LIT[i + 1][0]);
+            const keys = FOLLOW[wide ? 'wide' : 'tall'].map(([at, t, z, across, up]) => ({ at, ...aim(g, shape(), along(t), z, across, up) }));
+            const camera = between(keys, q);
+            flight.draw(g, camera, { lit });
+
+            const done = q > 0.93 ? 4 : Math.max(0, STOPS.findLastIndex(stop => lit >= stop - 0.02));
+            this.steps.forEach((li, n) => { li.className = n < done ? 'done' : n === done ? 'now' : ''; });
+            const percent = Math.round((done + (done < 4 ? 0.5 : 0)) * 25);      // counted the way the portal does
+            this.ring.style.setProperty('--p', percent);
+            this.percent.textContent = `${percent}%`;
+            const put = (el, t) => {
+                const [x, y] = seen(g, shape(), along(t), camera);
+                el.style.transform = `translate(${x * canvas.clientWidth}px, ${y * canvas.clientHeight}px)`;
+            };
+            this.pins.forEach((pin, n) => { pin.className = n < done ? 'done' : n === done ? 'now' : ''; put(pin, STOPS[n]); });
+            put(this.marker, lit);
+            this.marker.style.opacity = STOPS.some(stop => Math.abs(lit - stop) < 0.022) ? 0 : 1;
+            return false;
+        }
+    };
+    scenes.push(opening, route);
+    for (const scene of scenes) scene.place = null;
+
+    /* Photos with depth: as each one scrolls past, or under the pointer, the drone shifts a little */
+
+    const shots = all('[data-depth]').map(figure => {
+        const button = find('.open-photo', figure), img = find('img', button);
+        const copy = button.appendChild(document.createElement('canvas'));
+        const [across = 50, down = 50] = getComputedStyle(img).objectPosition.split(' ').map(parseFloat);
+        const shot = { figure, button, img, copy, near: false, x: 0, y: 0, toX: 0, toY: 0, pan: [across / 50 - 1, 1 - down / 50] };
+        button.addEventListener('pointermove', e => {
+            if (e.pointerType !== 'mouse') return;
+            const box = button.getBoundingClientRect();
+            shot.toX = (e.clientX - box.left) / box.width * 2 - 1;
+            shot.toY = (e.clientY - box.top) / box.height * 2 - 1;
+            wake();
+        });
+        button.addEventListener('pointerleave', () => { shot.toX = shot.toY = 0; wake(); });
+        return shot;
+    });
+    const watch = new IntersectionObserver(entries => entries.forEach(async e => {
+        const shot = shots.find(s => s.figure === e.target);
+        shot.near = e.isIntersecting;
+        if (!shot.near || shot.asked) { wake(); return; }
+        shot.asked = true;
+        const [photo, depth] = await Promise.all([wholeFile(shot.img), picture(`images/depth/${e.target.dataset.depth}.webp`)]);
+        shot.ground = flight.ground({ photo, depth, far: 10 });
+        wake();
+    }), { rootMargin: '60% 0px' });
+    shots.forEach(s => watch.observe(s.figure));
+
+    function drawShot(shot, ease) {
+        const box = shot.button.getBoundingClientRect();
+        if (!shot.ground || box.bottom < 0 || box.top > innerHeight) return false;
+        shot.x += (shot.toX - shot.x) * ease;
+        shot.y += (shot.toY - shot.y) * ease;
+        const fit = Math.min(devicePixelRatio || 1, 2, canvas.width / box.width, canvas.height / box.height);
+        const w = Math.round(box.width * fit), h = Math.round(box.height * fit);
+        if (shot.copy.width !== w || shot.copy.height !== h) { shot.copy.width = w; shot.copy.height = h; }
+        const passing = clamp((box.top + box.height / 2) / innerHeight * 2 - 1, -1, 1);
+        flight.draw(shot.ground, {
+            z: -0.13, x: shot.x * 0.05, y: 0.035 - passing * 0.06 - shot.y * 0.03, panX: shot.pan[0], panY: shot.pan[1]
+        }, { width: w, height: h });
+        shot.copy.getContext('2d', { alpha: false }).drawImage(canvas, 0, canvas.height - h, w, h, 0, 0, w, h);
+        shot.copy.classList.add('ready');
+        return Math.abs(shot.toX - shot.x) + Math.abs(shot.toY - shot.y) > 0.004;
+    }
+
+    /* Drawing: only when something moved */
+
+    function measure() {
         const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (canvas.clientWidth * canvas.clientHeight)));
         const w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    };
-
-    function drawFlight(s, now) {
-        const shape = canvas.width / canvas.height, keys = shape > 0.95 ? 'wide' : 'tall';
-        const intro = landed ? 1 - Math.pow(1 - clamp((now - landed) / 3800), 2.2) : 0;
-        const leaving = fade(s, 0.95, 1.65);
-        flight.clear();
-        if (s < 1.66 && ground.valley) {
-            const cam = between(VALLEY[keys], s);
-            cam.z += (1 - intro) * 0.05;
-            cam.x += pointer.x * 0.022;
-            cam.y -= pointer.y * 0.012;
-            flight.draw(ground.valley, cam, { clear: Math.min(intro, 1 - leaving), time: now / 1000 });
-        } else if (s >= 1.66 && ground.horse) {
-            flight.draw(ground.horse, between(HILL[keys], s), { clear: fade(s, 1.66, 2.3), time: now / 1000 });
-        }
-
-        const lit = intro > 0.34 && s < 1.2;
-        text.valley.classList.toggle('lit', lit);
-        const gone = fade(s, 0.12, 0.6);
-        see(text.valleyText, 1 - gone, -60 * gone);
-        text.valleyShade.style.opacity = fade(intro, 0.3, 0.75) * (1 - fade(s, 0.2, 0.9));
-        see(text.cue, fade(intro, 0.8, 1) * (1 - fade(s, 0.02, 0.2)));
-        see(text.ground, fade(s, 1.85, 2.2) * (1 - fade(s, 2.7, 3.05)), 26 * (1 - fade(s, 1.85, 2.25)));
-        const air = fade(s, 3.55, 3.95);
-        see(text.air, air, 30 * (1 - air));
-        text.airShade.style.opacity = air;
-        header.classList.toggle('on-paper', !lit && s < 3.35);
-        header.classList.toggle('scrolled', s > 4.62);
-        return intro < 1 || (s > 0.9 && s < 2.4);      // mist drifts, so keep drawing while there is any
     }
 
     function frame(now) {
         queued = false;
-        const gap = Math.min(60, now - last || 16);
+        const gap = Math.min(60, now - last || 16), ease = 1 - Math.exp(-gap / 220);
         last = now;
-        const screen = flightView.offsetHeight;
-        goal = -flightSection.getBoundingClientRect().top / screen;
-        if (place < 0) place = goal;
-        place += (goal - place) * (1 - Math.exp(-gap / 110));
-        if (Math.abs(goal - place) < 0.0005) place = goal;
-        pointer.x += (pointer.toX - pointer.x) * (1 - Math.exp(-gap / 260));
-        pointer.y += (pointer.toY - pointer.y) * (1 - Math.exp(-gap / 260));
-        const drifting = Math.abs(pointer.toX - pointer.x) + Math.abs(pointer.toY - pointer.y) > 0.002;
-
         let more = false;
-        if (goal < 5.7) more = drawFlight(place, now) || drifting;
-        if (more || place !== goal) wake();
+
+        for (const shot of shots) if (shot.near) { flight.clear(); more = drawShot(shot, ease) || more; }
+
+        flight.clear();
+        pointer.x += (pointer.toX - pointer.x) * ease;
+        pointer.y += (pointer.toY - pointer.y) * ease;
+        for (const scene of scenes) {
+            const box = scene.section.getBoundingClientRect();
+            if (box.bottom < -40 || box.top > innerHeight) { scene.place = null; continue; }
+            const goal = -box.top / scene.view.offsetHeight;
+            scene.place ??= goal;
+            scene.place += (goal - scene.place) * (1 - Math.exp(-gap / 110));
+            if (Math.abs(goal - scene.place) < 0.0005) scene.place = goal;
+            more = scene.draw(scene.place, now) || scene.place !== goal || more;
+        }
+        header.classList.toggle('scrolled', opening.section.getBoundingClientRect().bottom < 80);
+        if (opening.place !== null && opening.place < HILL_FROM) {
+            more = more || Math.abs(pointer.toX - pointer.x) + Math.abs(pointer.toY - pointer.y) > 0.002;
+        }
+        if (more) wake();
     }
     function wake() {
         if (queued) return;
         queued = true;
         requestAnimationFrame(frame);
     }
+
+    const load = async (name, img, far, trail) => {
+        const [photo, depth, path] = await Promise.all([wholeFile(img), picture(`images/depth/${name}.webp`), trail && picture(trail)]);
+        ground[name] = flight.ground({ photo, depth, trail: path, far });
+        wake();
+    };
+    const giveUp = err => { console.error('3D views are off:', err); root.classList.remove('flying'); };
 
     measure();
     flight.clear();
@@ -279,13 +373,18 @@ function start3D() {
         addEventListener('pointermove', e => {
             pointer.toX = e.clientX / innerWidth * 2 - 1;
             pointer.toY = e.clientY / innerHeight * 2 - 1;
-            if (goal < 1.7) wake();
+            if (opening.place !== null && opening.place < HILL_FROM) wake();
         }, { passive: true });
     }
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
+    canvas.addEventListener('webglcontextlost', giveUp);
 
-    load.valley().then(() => { landed = performance.now(); last = 0; wake(); return load.horse(); }).then(wake)
-        .catch(err => { console.error('3D views are off:', err); root.classList.remove('flying'); });
+    load('valley', find('#valley-photo'), 14)
+        .then(() => { opening.landed = performance.now(); return load('horse', find('#horse-photo'), 3); })
+        .catch(giveUp);
+    new IntersectionObserver(([e], watcher) => {
+        if (!e.isIntersecting) return;
+        watcher.disconnect();
+        load('path', find('#path-photo'), 3, 'images/depth/path-trail.webp').catch(giveUp);
+    }, { rootMargin: '200% 0px' }).observe(route.section);
     wake();
-    window.homeFlight = { frame: t => { queued = true; place = -1; frame(t); }, ground };
 }

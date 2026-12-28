@@ -68,7 +68,7 @@ void main() {
 
     if (uLit > 0.0) {
         vec4 trail = texture(uTrail, uv);
-        float on = trail.r * smoothstep(uLit, uLit - 0.012, trail.g);
+        float on = trail.r * smoothstep(uLit + 0.004, uLit - 0.03, trail.g);
         float light = dot(c, vec3(0.3, 0.59, 0.11));
         c = mix(c, uAccent * (0.62 + 0.62 * light), on);
     }
@@ -190,9 +190,7 @@ export function createFlight(canvas) {
         draw(ground, camera, { clear = 1, time = 0, lit = 0, window: win, round = 0, width = canvas.width, height = canvas.height } = {}) {
             const { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0, zoom = 1, panX = 0, panY = 0 } = camera;
             const [lx, ly] = ground.lens;
-            const shape = width / height;
-            const hw = (shape > ground.aspect ? lx : ly * shape) / zoom;
-            const hh = hw / shape;
+            const [hw, hh] = frameOf(ground, width / height, zoom);
 
             gl.viewport(0, 0, width, height);
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ground.photo);
@@ -218,6 +216,33 @@ export function createFlight(canvas) {
             [ground.photo, ground.depth, ground.trail].forEach(t => t && gl.deleteTexture(t));
         }
     };
+}
+
+// The part of the view that fills a window of this shape: half width and half height at distance 1
+const frameOf = (ground, shape, zoom = 1) => {
+    const hw = (shape > ground.aspect ? ground.lens[0] : ground.lens[1] * shape) / zoom;
+    return [hw, hw / shape];
+};
+
+// A point of the photo (u, v from 0 to 1, and how near it is) as a point in space
+export function spot(ground, [u, v, near]) {
+    const dist = 1 / (near + (1 - near) / ground.far);
+    return [(u * 2 - 1) * ground.lens[0] * dist, (1 - v * 2) * ground.lens[1] * dist, -dist];
+}
+
+// Where to put a level camera so that the spot appears at (across, up), each from -1 to 1,
+// or as near to that as it can without the edge of the photo coming into view
+export function aim(ground, shape, point, z, across, up) {
+    const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape), dist = z - pz;
+    const roomX = ground.lens[0] - hw - hw * z, roomY = ground.lens[1] - hh - hh * z;
+    const within = (v, room) => Math.min(room, Math.max(-room, v));
+    return { x: within(px - across * hw * dist, roomX), y: within(py - up * hh * dist, roomY), z };
+}
+
+// Where a spot appears for a level camera, from 0 to 1 across and down
+export function seen(ground, shape, point, camera) {
+    const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape), dist = camera.z - pz;
+    return [(px - camera.x) / dist / hw * 0.5 + 0.5, 0.5 - (py - camera.y) / dist / hh * 0.5];
 }
 
 // World to camera: undo the move, then the turn (column-major for WebGL)
