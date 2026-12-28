@@ -89,20 +89,28 @@
         .photo-grid button { padding: 0; border: 0; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; background: #ddd8ce; cursor: zoom-in; }
         .photo-grid img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s ease; }
         .photo-grid button:hover img { transform: scale(1.04); }
+        .photo-grid button { position: relative; }
+        .photo-grid .file { cursor: pointer; padding: 14px; color: var(--ink); font: 500 14px/1.4 var(--sans); text-align: left; overflow-wrap: anywhere; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
+        .photo-grid .file small { color: var(--soft); font-family: var(--mono); font-size: 12px; }
+        .photo-grid .play { position: absolute; left: 12px; bottom: 12px; width: 38px; height: 38px; border-radius: 50%; background: rgba(18,19,19,.72); color: #fff; display: grid; place-items: center; font-size: 14px; }
+        .photos-head .all { background: none; border: 0; padding: 0; color: inherit; font: 600 17px/1.55 var(--sans); text-decoration: underline; cursor: pointer; }
+        .photos-head .all:disabled { color: var(--soft); text-decoration: none; cursor: default; }
+        .photos-note { color: var(--soft); margin: 0 0 14px; }
 
         .viewer { position: fixed; inset: 0; z-index: 50; background: rgba(18,19,19,.96); color: #eee; display: flex; flex-direction: column; }
         .viewer-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px var(--g); font-family: var(--mono); font-size: 13px; }
         .viewer-bar .actions { display: flex; gap: 18px; align-items: center; }
         .viewer-bar a, .viewer-bar button { color: #fff; background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; }
         .viewer-stage { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 10px 20px; min-height: 0; }
-        .viewer-stage img { max-width: calc(100% - 120px); max-height: 100%; object-fit: contain; }
+        .viewer-stage img, .viewer-stage video { max-width: calc(100% - 120px); max-height: 100%; object-fit: contain; }
+        .viewer-stage p { max-width: 34ch; text-align: center; }
         .viewer .nav { background: none; border: 1px solid rgba(255,255,255,.3); color: #fff; width: 46px; height: 46px; border-radius: 50%; font-size: 18px; cursor: pointer; flex: none; }
 
         footer { border-top: 1px solid var(--rule); padding: 24px var(--g); display: flex; justify-content: space-between; color: var(--soft); flex-wrap: wrap; gap: 10px; }
         @media (max-width: 860px) {
             .grid { grid-template-columns: 1fr; }
             .photo-grid { grid-template-columns: 1fr 1fr; }
-            .viewer-stage img { max-width: 100%; }
+            .viewer-stage img, .viewer-stage video { max-width: 100%; }
             .viewer .nav { display: none; }
         }
     </style>
@@ -158,12 +166,14 @@
             <div class="photos-head">
                 <h3 id="deliveryTitle">Your gallery</h3>
                 <a id="downloadAll" href="#" target="_blank" rel="noopener" hidden>Download all ↓</a>
+                <button type="button" class="all" id="zipAll" hidden></button>
             </div>
+            <p class="photos-note" id="deliveryNote" role="status" hidden></p>
             <div class="photo-grid" id="photoGrid"></div>
         </section>
     </section>
 
-    <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Gallery viewer" hidden>
         <div class="viewer-bar">
             <span id="viewerCount"></span>
             <div class="actions">
@@ -174,6 +184,8 @@
         <div class="viewer-stage">
             <button type="button" class="nav" id="viewerPrev" aria-label="Previous photo">←</button>
             <img id="viewerImg" alt="">
+            <video id="viewerVideo" controls playsinline hidden></video>
+            <p id="viewerMsg" hidden>This video can't play in your browser. Download it to watch it.</p>
             <button type="button" class="nav" id="viewerNext" aria-label="Next photo">→</button>
         </div>
     </div>
@@ -210,6 +222,41 @@
             const text = await res.text();
             return text ? JSON.parse(text) : null;
         }
+
+        // Files in private storage need temporary links, which only work for a while.
+        const LINK_LIFE_MS = 11 * 60 * 60 * 1000;
+        let openCode = '', linksFrom = 0;
+        async function privateFiles(code) {
+            const res = await fetch(`${DB.url}/functions/v1/s3-files`, {
+                method: 'POST',
+                headers: { apikey: DB.key, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'gallery', code })
+            });
+            if (!res.ok) throw new Error(`Files lookup failed (${res.status})`);
+            return (await res.json()).items;
+        }
+        async function loadDelivery(data) {
+            let items = Array.isArray(data.delivery) ? data.delivery : [];
+            const allUrl = safeUrl(data.downloadUrl);
+            openCode = data.code;
+            linksFrom = 0;
+            if (!items.some(d => d && d.key)) return showDelivery(items, allUrl);
+            try {
+                items = await privateFiles(data.code);
+                if (openCode !== data.code) return;   // another project was opened meanwhile
+                linksFrom = Date.now();
+                showDelivery(items, allUrl);
+            } catch (err) {
+                console.error(err);
+                if (openCode !== data.code) return;
+                showDelivery(items, allUrl, "Your files are here, but we couldn't load them just now. Please refresh the page in a minute.");
+            }
+        }
+        // A tab left open overnight gets fresh links when the client comes back to it.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || !linksFrom || Date.now() - linksFrom < LINK_LIFE_MS || !$('viewer').hidden) return;
+            lookUp(openCode);
+        });
 
         async function lookUp(code) {
             code = (code || '').trim().toUpperCase();
@@ -286,7 +333,8 @@
             });
 
             showPayment(data.payment);
-            showDelivery(Array.isArray(data.delivery) ? data.delivery : [], safeUrl(data.downloadUrl));
+            $('delivery').hidden = true;
+            loadDelivery(data);
 
             $('gate').classList.add('small');
             $('proj').hidden = false;
@@ -312,40 +360,175 @@
         }
 
         // ---------- Gallery and viewer ----------
-        let photos = [], photoIndex = 0;
-        const downloadUrl = src => /\/storage\/v1\/object\/public\//.test(src) ? `${src}${src.includes('?') ? '&' : '?'}download=` : src;
-        function showDelivery(items, allUrl) {
-            photos = items.filter(p => safeUrl(p && p.src));
+        // files: everything delivered. photos: the ones that open in the viewer (photos and videos).
+        let files = [], photos = [], photoIndex = 0;
+        const downloadUrl = f => f.download || (/\/storage\/v1\/object\/public\//.test(f.src) ? `${f.src}${f.src.includes('?') ? '&' : '?'}download=` : f.src);
+        const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+        const fmtSize = bytes => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+        function saveFile(url, name) {
+            const a = el('a');
+            a.href = url;
+            if (name) a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        function showDelivery(items, allUrl, problem) {
+            files = items.filter(f => safeUrl(f && f.src));
+            photos = files.filter(f => f.kind !== 'file');
             const grid = $('photoGrid');
             grid.innerHTML = '';
-            $('delivery').hidden = !photos.length && !allUrl;
-            $('deliveryTitle').textContent = photos.length ? `Your gallery · ${photos.length} photo${photos.length === 1 ? '' : 's'}` : 'Your files';
+            $('delivery').hidden = !files.length && !allUrl && !problem;
+            const onlyPhotos = files.every(f => !f.kind || f.kind === 'photo');
+            $('deliveryTitle').textContent = files.length ? `Your gallery · ${plural(files.length, onlyPhotos ? 'photo' : 'file')}` : 'Your files';
             $('downloadAll').hidden = !allUrl;
             if (allUrl) $('downloadAll').href = allUrl;
-            photos.forEach((p, i) => {
+            $('deliveryNote').hidden = !problem;
+            $('deliveryNote').textContent = problem || '';
+            offerZip(!allUrl);
+            files.forEach((f, i) => {
                 const b = el('button');
                 b.type = 'button';
-                b.setAttribute('aria-label', `Open photo ${i + 1}`);
-                const img = el('img');
-                img.src = safeUrl(p.thumb) || p.src;
-                img.alt = p.title || '';
-                img.loading = 'lazy';
-                b.appendChild(img);
-                b.addEventListener('click', () => openViewer(i));
+                const viewable = photos.indexOf(f);
+                const thumb = safeUrl(f.thumb) || (f.kind && f.kind !== 'photo' ? '' : f.src);
+                if (thumb) {
+                    const img = el('img');
+                    img.src = thumb;
+                    img.alt = f.title || '';
+                    img.loading = 'lazy';
+                    b.appendChild(img);
+                    if (f.kind === 'video') b.appendChild(el('span', 'play', '▶'));
+                } else {
+                    b.className = 'file';
+                    b.append(f.name || f.title || 'File', el('small', '', `${f.kind === 'video' ? 'Video' : 'Download'} · ${fmtSize(f.size || 0)}`));
+                }
+                b.setAttribute('aria-label', viewable < 0 ? `Download ${f.name}` : `Open ${f.kind === 'video' ? 'video' : 'photo'} ${i + 1}`);
+                b.addEventListener('click', () => viewable < 0 ? saveFile(downloadUrl(f)) : openViewer(viewable));
                 grid.appendChild(b);
             });
         }
+
+        // ---------- Download all, as one zip built in the browser ----------
+        // The zip is held in the browser until it's saved, so very large deliveries are left as single downloads.
+        const ZIP_LIMIT = 1.5e9;
+        const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
+            for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
+            return n;
+        });
+        function zipHeader(sig, fields, name) {
+            const out = new DataView(new ArrayBuffer(4 + fields.reduce((n, [size]) => n + size, 0)));
+            out.setUint32(0, sig, true);
+            let at = 4;
+            for (const [size, value] of fields) {
+                if (size === 2) out.setUint16(at, value, true); else out.setUint32(at, value, true);
+                at += size;
+            }
+            return new Blob([out, name]);
+        }
+        async function makeZip(list, onBytes) {
+            const parts = [], directory = [], used = new Set();
+            const now = new Date();
+            const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
+            const date = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+            let offset = 0;
+            for (const f of list) {
+                // Two files called IMG_1.jpg become IMG_1.jpg and IMG_1 (2).jpg.
+                const clean = f.name.replace(/[\\/]/g, '_');
+                const dot = clean.lastIndexOf('.') > 0 ? clean.lastIndexOf('.') : clean.length;
+                let unique = clean;
+                for (let n = 2; used.has(unique.toLowerCase()); n++) unique = `${clean.slice(0, dot)} (${n})${clean.slice(dot)}`;
+                used.add(unique.toLowerCase());
+                const name = new TextEncoder().encode(unique);
+
+                const res = await fetch(f.download);
+                if (!res.ok) throw new Error(`${f.name}: ${res.status}`);
+                const chunks = [];
+                let crc = -1, size = 0;
+                const reader = res.body.getReader();
+                for (let r = await reader.read(); !r.done; r = await reader.read()) {
+                    for (const byte of r.value) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8);
+                    size += r.value.length;
+                    chunks.push(r.value);
+                    onBytes(r.value.length);
+                }
+                // 0x0800 = names are UTF-8; method 0 = stored, as photos and videos don't compress.
+                const common = [[2, 0x0800], [2, 0], [2, time], [2, date], [4, ~crc >>> 0], [4, size], [4, size], [2, name.length], [2, 0]];
+                const local = zipHeader(0x04034b50, [[2, 20], ...common], name);
+                directory.push(zipHeader(0x02014b50, [[2, 20], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]], name));
+                parts.push(local, new Blob(chunks));
+                offset += local.size + size;
+            }
+            const dir = new Blob(directory);
+            const end = zipHeader(0x06054b50, [[2, 0], [2, 0], [2, list.length], [2, list.length], [4, dir.size], [4, offset], [2, 0]], '');
+            return new Blob([...parts, dir, end], { type: 'application/zip' });
+        }
+        function offerZip(wanted) {
+            const btn = $('zipAll');
+            const total = files.reduce((n, f) => n + (f.size || 0), 0);
+            btn.hidden = !wanted || files.length < 2 || total > ZIP_LIMIT || !files.every(f => f.download);
+            btn.disabled = false;
+            btn.textContent = `Download all (${fmtSize(total)}) ↓`;
+            btn.onclick = async () => {
+                const list = files;
+                const zipName = `ascotvisuals-${openCode}.zip`;
+                let got = 0;
+                btn.disabled = true;
+                $('deliveryNote').hidden = true;
+                try {
+                    const zip = await makeZip(list, n => {
+                        got += n;
+                        if (files === list) btn.textContent = `Preparing… ${Math.min(100, Math.round(got / total * 100))}%`;
+                    });
+                    if (files !== list) return;
+                    const url = URL.createObjectURL(zip);
+                    saveFile(url, zipName);
+                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                } catch (err) {
+                    console.error(err);
+                    if (files !== list) return;
+                    $('deliveryNote').textContent = "The full download didn't finish. Please try again, or open each file and download it on its own.";
+                    $('deliveryNote').hidden = false;
+                }
+                btn.disabled = false;
+                btn.textContent = `Download all (${fmtSize(total)}) ↓`;
+            };
+        }
+
         function openViewer(i) {
             photoIndex = (i + photos.length) % photos.length;
             const p = photos[photoIndex];
-            $('viewerImg').src = p.src;
-            $('viewerImg').alt = p.title || '';
-            $('viewerDownload').href = downloadUrl(p.src);
+            const isVideo = p.kind === 'video';
+            const video = $('viewerVideo');
+            stopVideo();
+            $('viewerImg').hidden = isVideo;
+            video.hidden = !isVideo;
+            if (isVideo) {
+                video.poster = safeUrl(p.thumb);
+                video.src = p.src;
+            } else {
+                $('viewerImg').src = p.src;
+                $('viewerImg').alt = p.title || '';
+            }
+            $('viewerDownload').href = downloadUrl(p);
             $('viewerCount').textContent = `${photoIndex + 1} / ${photos.length}`;
             $('viewerPrev').hidden = $('viewerNext').hidden = photos.length < 2;
             if ($('viewer').hidden) { $('viewer').hidden = false; document.body.style.overflow = 'hidden'; $('viewerClose').focus(); }
         }
-        function closeViewer() { $('viewer').hidden = true; document.body.style.overflow = ''; }
+        function stopVideo() {
+            const video = $('viewerVideo');
+            $('viewerMsg').hidden = true;
+            video.pause();
+            video.removeAttribute('src');
+            video.removeAttribute('poster');
+            video.load();
+        }
+        $('viewerVideo').addEventListener('error', () => {
+            if (!$('viewerVideo').getAttribute('src')) return;
+            $('viewerVideo').hidden = true;
+            $('viewerMsg').hidden = false;
+        });
+        function closeViewer() { stopVideo(); $('viewer').hidden = true; document.body.style.overflow = ''; }
         $('viewerClose').addEventListener('click', closeViewer);
         $('viewerPrev').addEventListener('click', () => openViewer(photoIndex - 1));
         $('viewerNext').addEventListener('click', () => openViewer(photoIndex + 1));
