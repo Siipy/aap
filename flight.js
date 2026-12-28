@@ -231,12 +231,13 @@ export function spot(ground, [u, v, near]) {
 }
 
 // Where to put a level camera so that the spot appears at (across, up), each from -1 to 1,
-// or as near to that as it can without the edge of the photo coming into view
-export function aim(ground, shape, point, z, across, up) {
+// or as near to that as it can without the edge of the photo coming into view. Pass low = true when
+// the photo fades out at the edges, so that it may end part way down the canvas.
+export function aim(ground, shape, point, z, across, up, low = false) {
     const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape), dist = z - pz;
     const roomX = ground.lens[0] - hw - hw * z, roomY = ground.lens[1] - hh - hh * z;
-    const within = (v, room) => Math.min(room, Math.max(-room, v));
-    return { x: within(px - across * hw * dist, roomX), y: within(py - up * hh * dist, roomY), z };
+    const within = (v, room, least = -room) => Math.min(room, Math.max(least, v));
+    return { x: within(px - across * hw * dist, roomX), y: within(py - up * hh * dist, roomY, low ? -Infinity : -roomY), z };
 }
 
 // Where a spot appears for a level camera, from 0 to 1 across and down

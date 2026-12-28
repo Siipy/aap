@@ -56,7 +56,11 @@
     background: linear-gradient(to bottom, rgba(10, 18, 8, .5), rgba(10, 18, 8, 0));
     transition: opacity .4s;
 }
-.home .site-header.on-paper::before, .home .site-header.scrolled::before { opacity: 0; }
+.home .site-header.on-paper::before, .home .site-header.scrolled::before, .home .site-header:has(.site-nav.open)::before { opacity: 0; }
+.site-header:has(.site-nav.open) .wordmark b { color: var(--accent); }
+/* Neither is a solid rectangle, because Chrome can black out part of the 3D canvas behind one */
+.home .site-header.scrolled { background: rgb(243 241 236 / .985); }
+@media (max-width: 760px) { .home .site-nav { border-radius: 0 0 var(--round) var(--round); } }
 
 /* ---------- Opening ---------- */
 
@@ -82,12 +86,15 @@
 .valley-text > p { max-width: 520px; margin: 0; font-size: 18px; }
 .valley-text .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 30px; max-width: none; }
 .place, .cue { position: relative; margin: 0; padding: 0 var(--gutter) clamp(36px, 8svh, 84px); font-size: 15px; text-align: right; flex: none; }
+.place { padding-bottom: 104px; }
 .cue { display: none; }
 
-.horse { position: relative; background: var(--paper); display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(32px, 6vw, 96px); padding: 0 var(--gutter) clamp(64px, 10vw, 128px); }
-.horse .ground-photo { grid-column: 1 / -1; margin: 0 calc(-1 * var(--gutter)) 24px; width: calc(100% + 2 * var(--gutter)); aspect-ratio: 16 / 9; }
+.horse { position: relative; background: var(--paper); display: grid; grid-template-columns: 1fr 1fr; gap: 24px clamp(32px, 6vw, 96px); padding: clamp(56px, 8vw, 112px) var(--gutter) clamp(64px, 10vw, 128px); }
+.horse .ground-photo { grid-column: 1 / -1; margin: 0 calc(-1 * var(--gutter)) 24px; width: calc(100% + 2 * var(--gutter)); max-width: none; aspect-ratio: 16 / 9; }
+.from-ground { grid-column: 1 / -1; order: -1; margin-bottom: 16px; }
+.from-air { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
 .horse .shade { display: none; }
-.from-air p:last-child { color: var(--ink-soft); max-width: 48ch; margin: 18px 0 0; }
+.from-air p:last-child { color: var(--ink-soft); max-width: 48ch; margin: 8px 0 0; }
 
 /* Flying: one pinned view, with the canvas behind it and the text timed to the scroll (home.js) */
 
@@ -125,8 +132,16 @@
     .place, .cue { display: none; }
     .flying .cue { display: none; }
     .horse { grid-template-columns: 1fr; }
+    .horse .ground-photo { margin-bottom: 0; }
     .flying .from-air { grid-template-columns: 1fr; gap: 14px; bottom: 92px; }
     .valley-text > p { font-size: 17px; }
+}
+/* phones on their side */
+@media (max-height: 480px) and (min-aspect-ratio: 19/20) {
+    .flying .from-ground { top: 72px; }
+    .flying .from-air { bottom: 18px; gap: 8px; }
+    .flying .from-air .as-h2 { font-size: 26px; }
+    .flying .from-air p:last-child { font-size: 14px; line-height: 1.45; }
 }
 /* upright screens show the whole horse smaller, on the page colour (home.js uses the same shape) */
 @media (max-aspect-ratio: 19/20) {
@@ -297,7 +312,7 @@
 .home .tracker h2 { font-size: clamp(28px, 2.6vw, 36px); }
 .ring { --p: 0; display: none; width: 68px; height: 68px; flex: none; border-radius: 50%; background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--rule) 0); place-items: center; }
 .ring span { width: 54px; height: 54px; border-radius: 50%; background: #fff; display: grid; place-items: center; font: 500 14px var(--mono); }
-.steps { list-style: none; margin: 0; padding: 0; }
+.steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
 .steps li { display: grid; grid-template-columns: 26px 1fr; gap: 14px; padding: 14px 0; border-bottom: 1px solid #eee9e0; }
 .steps strong { font-weight: 600; }
 .steps p { margin: 4px 0 0; color: var(--ink-soft); font-size: 15.5px; line-height: 1.5; }
@@ -309,6 +324,8 @@
 .now .dot { border-color: var(--accent); box-shadow: 0 0 0 5px rgba(196, 80, 29, .14); }
 .now .dot::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 
+html:not(.flying) .tracker .dot::after { counter-increment: step; content: counter(step); font: 500 12px var(--mono); }
+
 .flying .route { background: none; height: 440vh; height: 440svh; }
 .flying .route-view { position: sticky; top: 0; height: 100vh; height: 100svh; }
 .flying .tracker { position: absolute; right: var(--gutter); top: 50%; transform: translateY(-50%); width: min(400px, calc(100% - 2 * var(--gutter))); margin: 0; }
@@ -319,12 +336,22 @@
 .flying .tracker .now .more p { padding-top: 4px; }
 .flying .tracker li:not(.now):not(.done) strong { color: var(--ink-soft); font-weight: 500; }
 
-@media (max-width: 860px) {
+@media (max-aspect-ratio: 19/20) {
     .flying .tracker { top: auto; bottom: 84px; transform: none; left: var(--gutter); width: auto; padding: 18px 20px; }
     .flying .tracker .steps li { padding: 10px 0; }
     .flying .tracker-foot { display: none; }
     .flying .ring { width: 54px; height: 54px; }
     .flying .ring span { width: 42px; height: 42px; font-size: 12px; }
+}
+/* not much height: phones on their side and small windows */
+@media (max-height: 600px) and (min-aspect-ratio: 19/20) {
+    .flying .tracker { top: calc(50% + 30px); width: min(340px, 46%); padding: 12px 18px; }
+    .flying .tracker .steps li { padding: 7px 0; font-size: 15px; }
+    .flying .tracker .more, .flying .tracker-foot { display: none; }
+    .flying .tracker .steps li:last-child { border: 0; }
+    .home .tracker h2 { font-size: 24px; }
+    .flying .ring { width: 46px; height: 46px; }
+    .flying .ring span { width: 36px; height: 36px; font-size: 11px; }
 }
 
 .pins { display: none; }

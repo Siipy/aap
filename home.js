@@ -19,7 +19,7 @@ const fade = (v, from, to) => soft(part(v, from, to));
 const viewer = find('#viewer');
 const photos = all('.open-photo').map(button => {
     const img = find('img', button);
-    return { button, src: img.getAttribute('src'), alt: img.alt, title: find('figcaption', button.parentNode).textContent.trim().replace(/\s+/g, ' ') };
+    return { button, src: img.getAttribute('src'), alt: img.alt, title: [...find('figcaption', button.parentNode).childNodes].map(n => n.textContent.trim()).filter(Boolean).join(', ') };
 });
 let open = 0;
 function show(i) {
@@ -143,8 +143,12 @@ function between(keys, t) {
     while (i < last - 1 && t > keys[i + 1].at) i++;
     const a = keys[i], b = keys[i + 1], gap = b.at - a.at, u = (t - a.at) / gap, u2 = u * u, u3 = u2 * u;
     const value = (key, name) => key[name] ?? (name === 'zoom' ? 1 : 0);
-    const slope = (j, name) => j <= 0 || j >= last ? 0
-        : (value(keys[j + 1], name) - value(keys[j - 1], name)) / (keys[j + 1].at - keys[j - 1].at);
+    // level off at each high and low point, so the camera never drifts past where it should stop
+    const slope = (j, name) => {
+        if (j <= 0 || j >= last) return 0;
+        const before = value(keys[j], name) - value(keys[j - 1], name), after = value(keys[j + 1], name) - value(keys[j], name);
+        return before * after <= 0 ? 0 : (before + after) / (keys[j + 1].at - keys[j - 1].at);
+    };
     const out = {};
     for (const name of ['x', 'y', 'z', 'yaw', 'pitch', 'roll', 'zoom', 'panX', 'panY']) {
         out[name] = (2 * u3 - 3 * u2 + 1) * value(a, name) + (u3 - 2 * u2 + u) * gap * slope(i, name)
@@ -181,8 +185,8 @@ function start3D() {
         { at: 1.45, y: -0.54, z: -0.74, pitch: 0.77 },
         { at: 2.3, y: -0.5, z: -0.73, pitch: 0.7 },
         { at: 2.95, y: -0.29, z: -0.52, pitch: 0.33 },
-        { at: 3.65 },
-        { at: 4.3 }
+        { at: 3.65, panY: -0.8 },
+        { at: 4.3, panY: -0.8 }
     ];
     const MIST_CLOSES = [0.9, 1.5], HILL_FROM = 1.47, MIST_OPENS = [1.47, 2.05];
 
@@ -216,7 +220,7 @@ function start3D() {
 
         write(s, lift, tall) {
             const lit = lift > 0.34 && s < 1.12;
-            const gone = fade(s, 0.12, 0.6), below = 1 - fade(s, 1.6, 2), above = fade(s, 3.3, 3.7);
+            const gone = fade(s, 0.12, 0.6), below = 1 - fade(s, 1.28, 1.62), above = fade(s, 3.3, 3.7);
             this.valley.classList.toggle('lit', lit);
             show(this.words, 1 - gone, -60 * gone);
             show(this.cue, fade(lift, 0.8, 1) * (1 - fade(s, 0.02, 0.2)));
@@ -224,7 +228,7 @@ function start3D() {
             show(this.fromGround, (1 - below) * (1 - fade(s, 2.5, 2.85)), 26 * below);
             show(this.fromAir, above, 30 * (1 - above));
             this.airShade.style.opacity = tall ? 0 : above;
-            header.classList.toggle('on-paper', !(lit && lift > 0.7) && (tall || s < 3.15));
+            header.classList.toggle('on-paper', !(lit && lift > 0.7) && (tall || s < 3.3));
         }
     };
     // Tabbing to a link in the opening text after it has faded brings it back
@@ -243,12 +247,12 @@ function start3D() {
     // moment, spot on the path, how close, and where on screen it should sit (across, up)
     const FOLLOW = {
         wide: [[0, 0.1, -0.06, -0.6, -0.5], [0.17, 0.12, -0.24, -0.6, -0.4], [0.38, 0.262, -0.4, -0.45, -0.1], [0.64, 0.596, -0.62, -0.3, 0], [0.84, 0.97, -0.85, -0.05, 0.3], [1, 0.5, -0.12, -0.3, 0]],
-        tall: [[0, 0.1, -0.05, -0.1, 0], [0.17, 0.12, -0.2, -0.1, 0.1], [0.38, 0.262, -0.42, -0.05, 0.42], [0.62, 0.596, -0.7, 0.05, 0.42], [0.8, 0.97, -1, 0.05, 0.42]]
+        tall: [[0.27, 0.19, -0.26, -0.1, 0.42], [0.38, 0.262, -0.34, -0.1, 0.42], [0.51, 0.4, -0.42, 0, 0.36], [0.64, 0.596, -0.5, 0, 0.4], [0.75, 0.73, -0.56, 0, 0.36], [0.86, 0.96, -0.62, 0.05, 0.42]]
     };
 
     const route = {
         section: find('.route'), view: find('.route-view'),
-        steps: all('.steps li'), pins: all('.pins span'), marker: find('.marker'), ring: find('.ring'), percent: find('.ring span'),
+        steps: all('.tracker .steps li'), pins: all('.pins span'), marker: find('.marker'), ring: find('.ring'), percent: find('.ring span'),
 
         draw(s) {
             const g = ground.path;
@@ -257,11 +261,15 @@ function start3D() {
             let i = LIT.length - 2;
             while (i > 0 && q < LIT[i][0]) i--;
             const lit = LIT[i][1] + (LIT[i + 1][1] - LIT[i][1]) * fade(q, LIT[i][0], LIT[i + 1][0]);
-            const keys = FOLLOW[wide ? 'wide' : 'tall'].map(([at, t, z, across, up]) => ({ at, ...aim(g, shape(), along(t), z, across, up) }));
-            // an upright screen ends by pulling back to show the whole path, with mist around it
-            if (!wide) keys.push({ at: 0.94, z: 0, ...whole(g, shape(), 0.8, [0.44, 0.6], 0.36) }, { at: 1, z: 0, ...whole(g, shape(), 0.8, [0.44, 0.6], 0.36) });
+            const keys = FOLLOW[wide ? 'wide' : 'tall'].map(([at, t, z, across, up]) => ({ at, ...aim(g, shape(), along(t), z, across, up, !wide) }));
+            if (!wide) {
+                // an upright screen starts and ends far enough back to show the whole path above the card
+                const all = whole(g, shape(), 0.8, [0.44, 0.6], 0.36);
+                keys.unshift({ at: 0, ...all }, { at: 0.13, ...all });
+                keys.push({ at: 0.95, ...all }, { at: 1, ...all });
+            }
             const camera = between(keys, q);
-            flight.draw(g, camera, { lit, fray: wide ? 0 : fade(q, 0.8, 0.9) });
+            flight.draw(g, camera, { lit, fray: wide ? 0 : 1 });
 
             const done = q > 0.93 ? 4 : Math.max(0, STOPS.findLastIndex(stop => lit >= stop - 0.02));
             this.steps.forEach((li, n) => { li.className = n < done ? 'done' : n === done ? 'now' : ''; });
