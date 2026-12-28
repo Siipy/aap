@@ -236,16 +236,17 @@
             return (await res.json()).items;
         }
         async function loadDelivery(data) {
-            let items = Array.isArray(data.delivery) ? data.delivery : [];
+            const items = Array.isArray(data.delivery) ? data.delivery : [];
             const allUrl = safeUrl(data.downloadUrl);
             openCode = data.code;
             linksFrom = 0;
             if (!items.some(d => d && d.key)) return showDelivery(items, allUrl);
+            showDelivery([], allUrl, 'Loading your files…');
             try {
-                items = await privateFiles(data.code);
+                const ready = await privateFiles(data.code);
                 if (openCode !== data.code) return;   // another project was opened meanwhile
                 linksFrom = Date.now();
-                showDelivery(items, allUrl);
+                showDelivery(ready, allUrl);
             } catch (err) {
                 console.error(err);
                 if (openCode !== data.code) return;
@@ -333,7 +334,6 @@
             });
 
             showPayment(data.payment);
-            $('delivery').hidden = true;
             loadDelivery(data);
 
             $('gate').classList.add('small');
@@ -364,29 +364,33 @@
         let files = [], photos = [], photoIndex = 0;
         const downloadUrl = f => f.download || (/\/storage\/v1\/object\/public\//.test(f.src) ? `${f.src}${f.src.includes('?') ? '&' : '?'}download=` : f.src);
         const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-        const fmtSize = bytes => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
-        function saveFile(url, name) {
+        const fmtSize = bytes => bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.ceil(bytes / 1e3)} KB`;
+        function saveFile(url, name = '') {
             const a = el('a');
             a.href = url;
-            if (name) a.download = name;
+            a.download = name;
             document.body.appendChild(a);
             a.click();
             a.remove();
         }
 
-        function showDelivery(items, allUrl, problem) {
+        function showNote(text) {
+            $('deliveryNote').hidden = !text;
+            $('deliveryNote').textContent = text;
+        }
+
+        function showDelivery(items, allUrl, note = '') {
             files = items.filter(f => safeUrl(f && f.src));
             photos = files.filter(f => f.kind !== 'file');
             const grid = $('photoGrid');
             grid.innerHTML = '';
-            $('delivery').hidden = !files.length && !allUrl && !problem;
+            $('delivery').hidden = !files.length && !allUrl && !note;
             const onlyPhotos = files.every(f => !f.kind || f.kind === 'photo');
             $('deliveryTitle').textContent = files.length ? `Your gallery · ${plural(files.length, onlyPhotos ? 'photo' : 'file')}` : 'Your files';
             $('downloadAll').hidden = !allUrl;
             if (allUrl) $('downloadAll').href = allUrl;
-            $('deliveryNote').hidden = !problem;
-            $('deliveryNote').textContent = problem || '';
-            offerZip(!allUrl);
+            showNote(note);
+            offerDownloadAll(!allUrl);
             files.forEach((f, i) => {
                 const b = el('button');
                 b.type = 'button';
@@ -409,16 +413,56 @@
             });
         }
 
-        // ---------- Download all, as one zip built in the browser ----------
-        // The zip is held in the browser until it's saved, so very large deliveries are left as single downloads.
-        const ZIP_LIMIT = 1.5e9;
+        // ---------- Download all, zipped in the browser ----------
+        // A zip is held by the browser until it's saved, so a big delivery is split into parts.
+        const PART_BYTES = matchMedia('(pointer: coarse)').matches ? 250e6 : 1e9;
+        function splitParts(list) {
+            const parts = [];
+            let size = Infinity;
+            for (const f of list) {
+                if (size + f.size > PART_BYTES) { parts.push([]); size = 0; }
+                parts[parts.length - 1].push(f);
+                size += f.size;
+            }
+            return parts;
+        }
+        // Two files called IMG_1.jpg become IMG_1.jpg and IMG_1 (2).jpg.
+        function uniqueNames(list) {
+            const used = new Set();
+            return new Map(list.map(f => {
+                const clean = f.name.replace(/[\\/]/g, '_');
+                const dot = clean.lastIndexOf('.') > 0 ? clean.lastIndexOf('.') : clean.length;
+                let name = clean;
+                for (let n = 2; used.has(name.toLowerCase()); n++) name = `${clean.slice(0, dot)} (${n})${clean.slice(dot)}`;
+                used.add(name.toLowerCase());
+                return [f, name];
+            }));
+        }
         const crcTable = Uint32Array.from({ length: 256 }, (_, n) => {
             for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1;
             return n;
         });
-        function zipHeader(sig, fields, name) {
+        // Reads one file, handing it to the browser in blocks so it isn't all held in the page's memory.
+        async function readFile(f, onBytes) {
+            const res = await fetch(f.download);
+            if (!res.ok) throw new Error(`${f.name}: ${res.status}`);
+            const blocks = [];
+            let chunks = [], waiting = 0, crc = -1;
+            const reader = res.body.getReader();
+            for (let r = await reader.read(); !r.done; r = await reader.read()) {
+                const bytes = r.value;
+                for (let i = 0; i < bytes.length; i++) crc = crcTable[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+                chunks.push(bytes);
+                waiting += bytes.length;
+                if (waiting > 32e6) { blocks.push(new Blob(chunks)); chunks = []; waiting = 0; }
+                onBytes(bytes.length);
+            }
+            return { data: new Blob([...blocks, ...chunks]), crc: ~crc >>> 0 };
+        }
+        // fields: [size in bytes, value] pairs, in the order the zip format lists them.
+        function zipRecord(signature, fields, name = '') {
             const out = new DataView(new ArrayBuffer(4 + fields.reduce((n, [size]) => n + size, 0)));
-            out.setUint32(0, sig, true);
+            out.setUint32(0, signature, true);
             let at = 4;
             for (const [size, value] of fields) {
                 if (size === 2) out.setUint16(at, value, true); else out.setUint32(at, value, true);
@@ -426,72 +470,72 @@
             }
             return new Blob([out, name]);
         }
-        async function makeZip(list, onBytes) {
-            const parts = [], directory = [], used = new Set();
+        async function makeZip(list, names, onBytes) {
             const now = new Date();
             const time = now.getHours() << 11 | now.getMinutes() << 5 | now.getSeconds() >> 1;
             const date = now.getFullYear() - 1980 << 9 | now.getMonth() + 1 << 5 | now.getDate();
+            const contents = [], directory = [];
             let offset = 0;
             for (const f of list) {
-                // Two files called IMG_1.jpg become IMG_1.jpg and IMG_1 (2).jpg.
-                const clean = f.name.replace(/[\\/]/g, '_');
-                const dot = clean.lastIndexOf('.') > 0 ? clean.lastIndexOf('.') : clean.length;
-                let unique = clean;
-                for (let n = 2; used.has(unique.toLowerCase()); n++) unique = `${clean.slice(0, dot)} (${n})${clean.slice(dot)}`;
-                used.add(unique.toLowerCase());
-                const name = new TextEncoder().encode(unique);
-
-                const res = await fetch(f.download);
-                if (!res.ok) throw new Error(`${f.name}: ${res.status}`);
-                const chunks = [];
-                let crc = -1, size = 0;
-                const reader = res.body.getReader();
-                for (let r = await reader.read(); !r.done; r = await reader.read()) {
-                    for (const byte of r.value) crc = crcTable[(crc ^ byte) & 255] ^ (crc >>> 8);
-                    size += r.value.length;
-                    chunks.push(r.value);
-                    onBytes(r.value.length);
-                }
-                // 0x0800 = names are UTF-8; method 0 = stored, as photos and videos don't compress.
-                const common = [[2, 0x0800], [2, 0], [2, time], [2, date], [4, ~crc >>> 0], [4, size], [4, size], [2, name.length], [2, 0]];
-                const local = zipHeader(0x04034b50, [[2, 20], ...common], name);
-                directory.push(zipHeader(0x02014b50, [[2, 20], [2, 20], ...common, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]], name));
-                parts.push(local, new Blob(chunks));
-                offset += local.size + size;
+                const { data, crc } = await readFile(f, onBytes);
+                const name = new TextEncoder().encode(names.get(f));
+                // 0x0800: the name is UTF-8. Method 0: stored as is, because photos and videos don't compress.
+                const shared = [[2, 0x0800], [2, 0], [2, time], [2, date], [4, crc], [4, data.size], [4, data.size], [2, name.length], [2, 0]];
+                const header = zipRecord(0x04034b50, [[2, 20], ...shared], name);
+                directory.push(zipRecord(0x02014b50, [[2, 20], [2, 20], ...shared, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]], name));
+                contents.push(header, data);
+                offset += header.size + data.size;
             }
             const dir = new Blob(directory);
-            const end = zipHeader(0x06054b50, [[2, 0], [2, 0], [2, list.length], [2, list.length], [4, dir.size], [4, offset], [2, 0]], '');
-            return new Blob([...parts, dir, end], { type: 'application/zip' });
+            const end = zipRecord(0x06054b50, [[2, 0], [2, 0], [2, list.length], [2, list.length], [4, dir.size], [4, offset], [2, 0]]);
+            return new Blob([...contents, dir, end], { type: 'application/zip' });
         }
-        function offerZip(wanted) {
-            const btn = $('zipAll');
-            const total = files.reduce((n, f) => n + (f.size || 0), 0);
-            btn.hidden = !wanted || files.length < 2 || total > ZIP_LIMIT || !files.every(f => f.download);
-            btn.disabled = false;
-            btn.textContent = `Download all (${fmtSize(total)}) ↓`;
-            btn.onclick = async () => {
-                const list = files;
-                const zipName = `ascotvisuals-${openCode}.zip`;
+        async function downloadAll(list, onProgress) {
+            const code = openCode;
+            const names = uniqueNames(list);
+            const parts = splitParts(list);
+            if (parts.length > 1) showNote(`This comes as ${parts.length} downloads. Please keep this page open, and choose Allow if your browser asks about several downloads.`);
+            for (const [i, part] of parts.entries()) {
+                const label = parts.length > 1 ? `Part ${i + 1} of ${parts.length}` : 'Preparing';
+                onProgress(`${label}…`);
+                if (part.length === 1) {
+                    // Too big to share a zip, so the browser downloads it directly.
+                    saveFile(part[0].download);
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+                    continue;
+                }
+                const total = part.reduce((n, f) => n + f.size, 0);
                 let got = 0;
+                const zip = await makeZip(part, names, n => {
+                    got += n;
+                    onProgress(`${label}: ${Math.min(100, Math.round(got / total * 100))}%`);
+                });
+                if (files !== list) return;   // another project was opened meanwhile
+                const url = URL.createObjectURL(zip);
+                saveFile(url, `ascotvisuals-${code}${parts.length > 1 ? `-part-${i + 1}` : ''}.zip`);
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+            }
+        }
+        function offerDownloadAll(wanted) {
+            const btn = $('zipAll');
+            const list = files;
+            const label = `Download all (${fmtSize(list.reduce((n, f) => n + (f.size || 0), 0))}) ↓`;
+            // Photos from before private storage have no size or download link, so they stay as single downloads.
+            btn.hidden = !wanted || list.length < 2 || !list.every(f => f.download && f.size);
+            btn.disabled = false;
+            btn.textContent = label;
+            btn.onclick = async () => {
                 btn.disabled = true;
-                $('deliveryNote').hidden = true;
+                showNote('');
                 try {
-                    const zip = await makeZip(list, n => {
-                        got += n;
-                        if (files === list) btn.textContent = `Preparing… ${Math.min(100, Math.round(got / total * 100))}%`;
-                    });
-                    if (files !== list) return;
-                    const url = URL.createObjectURL(zip);
-                    saveFile(url, zipName);
-                    setTimeout(() => URL.revokeObjectURL(url), 60000);
+                    await downloadAll(list, text => { if (files === list) btn.textContent = text; });
                 } catch (err) {
                     console.error(err);
-                    if (files !== list) return;
-                    $('deliveryNote').textContent = "The full download didn't finish. Please try again, or open each file and download it on its own.";
-                    $('deliveryNote').hidden = false;
+                    if (files === list) showNote("The full download didn't finish. Please try again, or open each file and download it on its own.");
                 }
+                if (files !== list) return;
                 btn.disabled = false;
-                btn.textContent = `Download all (${fmtSize(total)}) ↓`;
+                btn.textContent = label;
             };
         }
 
