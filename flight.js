@@ -43,8 +43,7 @@ uniform vec3 uAccent;
 uniform float uClear;                   // 0: lost in mist, 1: clear
 uniform float uTime;
 uniform float uLit;                     // how much of the trail is lit, 0 to 1
-uniform vec4 uWindow;                   // left, bottom, right, top in pixels
-uniform float uRound;
+uniform float uFray;                    // above 0, the edges of the photo dissolve into mist
 out vec4 colour;
 
 float hash(vec2 p) {
@@ -81,10 +80,12 @@ void main() {
         c = mix(c, uPaper, smoothstep(front - 0.42, front + 0.12, away + wisps * 0.55));
     }
 
-    vec2 mid = (uWindow.xy + uWindow.zw) * 0.5, half_ = (uWindow.zw - uWindow.xy) * 0.5;
-    vec2 q = abs(gl_FragCoord.xy - mid) - half_ + uRound;
-    float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - uRound;
-    colour = vec4(mix(c, uPaper, smoothstep(-0.7, 0.7, edge)), 1.0);
+    if (uFray > 0.0) {
+        vec2 inside = min(uv, 1.0 - uv) * vec2(uLens.x / uLens.y, 1.0);
+        float edge = min(inside.x, inside.y) * (0.5 + cloud(uv * vec2(7.0, 4.0) + 3.0));
+        c = mix(uPaper, c, smoothstep(0.0, 0.17 * uFray, edge));
+    }
+    colour = vec4(c, 1.0);
 }`;
 
 const PAPER = [243 / 255, 241 / 255, 236 / 255];
@@ -187,7 +188,8 @@ export function createFlight(canvas) {
 
         // camera: x right, y up, z back, all from where the photo was taken; yaw, pitch, roll in radians.
         // zoom 1 fills the canvas with the photo; panX, panY (-1 to 1) choose which part when it doesn't all fit.
-        draw(ground, camera, { clear = 1, time = 0, lit = 0, window: win, round = 0, width = canvas.width, height = canvas.height } = {}) {
+        // Below zoom 1 the edges of the photo show, so give those views some fray.
+        draw(ground, camera, { clear = 1, time = 0, lit = 0, fray = 0, width = canvas.width, height = canvas.height } = {}) {
             const { x = 0, y = 0, z = 0, yaw = 0, pitch = 0, roll = 0, zoom = 1, panX = 0, panY = 0 } = camera;
             const [lx, ly] = ground.lens;
             const [hw, hh] = frameOf(ground, width / height, zoom);
@@ -205,9 +207,7 @@ export function createFlight(canvas) {
             gl.uniform1f(at.uClear, clear);
             gl.uniform1f(at.uTime, time);
             gl.uniform1f(at.uLit, lit);
-            const w = win || [0, 0, width, height];
-            gl.uniform4f(at.uWindow, w[0], height - w[3], w[2], height - w[1]);
-            gl.uniform1f(at.uRound, round);
+            gl.uniform1f(at.uFray, fray);
             gl.bindVertexArray(ground.vao);
             gl.drawElements(gl.TRIANGLES, ground.count, gl.UNSIGNED_INT, 0);
         },
@@ -240,9 +240,23 @@ export function aim(ground, shape, point, z, across, up) {
 }
 
 // Where a spot appears for a level camera, from 0 to 1 across and down
-export function seen(ground, shape, point, camera) {
-    const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape), dist = camera.z - pz;
-    return [(px - camera.x) / dist / hw * 0.5 + 0.5, 0.5 - (py - camera.y) / dist / hh * 0.5];
+export function seen(ground, shape, point, { x, y, z, zoom = 1, panX = 0, panY = 0 }) {
+    const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape, zoom), dist = z - pz;
+    return [
+        ((px - x) / dist - panX * (ground.lens[0] - hw)) / hw * 0.5 + 0.5,
+        0.5 - ((py - y) / dist - panY * (ground.lens[1] - hh)) / hh * 0.5
+    ];
+}
+
+// The view from where the photo was taken, pulled back until a given share of its width fits the
+// canvas, with the point (u, v) of the photo sitting "up" the canvas (-1 to 1)
+export function whole(ground, shape, width, [u, v], up) {
+    const [lx, ly] = ground.lens, hw = lx * width, hh = hw / shape;
+    return {
+        zoom: frameOf(ground, shape)[0] / hw,
+        panX: (u * 2 - 1) * lx / (lx - hw),
+        panY: ((1 - v * 2) * ly - up * hh) / (ly - hh)
+    };
 }
 
 // World to camera: undo the move, then the turn (column-major for WebGL)

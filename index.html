@@ -142,18 +142,18 @@
 
         <!-- Film: each button names a clip; add or reorder clips here only -->
         <section id="film" class="section section-dark film">
-            <div class="film-side">
+            <div class="film-head">
                 <h2>Film</h2>
                 <p>Shot in 4K. Pick a clip to play it.</p>
-                <ol class="clips">
-                    <li><button type="button" data-clip="https://archive.org/download/0306_20250505/0306.mp4" aria-pressed="true">GWR train <span>Dorking</span></button></li>
-                    <li><button type="button" data-clip="https://archive.org/download/0330_20250505/0330.mp4" aria-pressed="false">Intersection <span>Reading</span></button></li>
-                    <li><button type="button" data-clip="https://archive.org/download/0333_20250505/0333.mp4" aria-pressed="false">Chalk horse <span>Uffington</span></button></li>
-                    <li><button type="button" data-clip="https://archive.org/download/0505_20250505_20250505/0505.mp4" aria-pressed="false">Temple <span>Bangkok</span></button></li>
-                    <li><button type="button" data-clip="https://archive.org/download/0506_20250505/0506.mp4" aria-pressed="false">Conrad Tower <span>Bangkok</span></button></li>
-                    <li><button type="button" data-clip="https://archive.org/download/0507_20250505/0507.mp4" aria-pressed="false">Long-tail boat <span>Bangkok</span></button></li>
-                </ol>
             </div>
+            <ol class="clips">
+                <li><button type="button" data-clip="https://archive.org/download/0306_20250505/0306.mp4" aria-pressed="true">GWR train <span>Dorking</span></button></li>
+                <li><button type="button" data-clip="https://archive.org/download/0330_20250505/0330.mp4" aria-pressed="false">Intersection <span>Reading</span></button></li>
+                <li><button type="button" data-clip="https://archive.org/download/0333_20250505/0333.mp4" aria-pressed="false">Chalk horse <span>Uffington</span></button></li>
+                <li><button type="button" data-clip="https://archive.org/download/0505_20250505_20250505/0505.mp4" aria-pressed="false">Temple <span>Bangkok</span></button></li>
+                <li><button type="button" data-clip="https://archive.org/download/0506_20250505/0506.mp4" aria-pressed="false">Conrad Tower <span>Bangkok</span></button></li>
+                <li><button type="button" data-clip="https://archive.org/download/0507_20250505/0507.mp4" aria-pressed="false">Long-tail boat <span>Bangkok</span></button></li>
+            </ol>
             <div class="stage">
                 <video id="stage-video" muted loop playsinline preload="none" src="https://archive.org/download/0306_20250505/0306.mp4" aria-label="GWR train, Dorking"></video>
                 <button type="button" class="stage-toggle" id="stage-toggle">Pause</button>
@@ -167,7 +167,7 @@
                 <p>We shoot at street level too. This set is for Sunninghill Village Barbers: the cuts, the tools and the shop dog.</p>
             </div>
             <div class="row">
-                <figure class="shot" style="--shape: .803">
+                <figure class="shot wide" style="--shape: .803">
                     <button type="button" class="open-photo"><img src="images/home/barbers-dog-1067.webp" srcset="images/home/barbers-dog-560.webp 560w, images/home/barbers-dog-1067.webp 1067w" sizes="(max-width: 700px) 100vw, 33vw" width="1067" height="1328" alt="A black and tan dog sitting by the leather barber chairs" loading="lazy"></button>
                     <figcaption>Village Barbers <span>Sunninghill</span></figcaption>
                 </figure>
@@ -181,7 +181,7 @@
                 </figure>
             </div>
             <div class="row">
-                <figure class="shot" style="--shape: 1.5">
+                <figure class="shot wide" style="--shape: 1.5">
                     <button type="button" class="open-photo"><img src="images/home/citroen-ds-1600.webp" srcset="images/home/citroen-ds-800.webp 800w, images/home/citroen-ds-1600.webp 1600w" sizes="(max-width: 700px) 100vw, 50vw" width="1600" height="1067" alt="Maroon classic Citroën DS in a white gallery space" loading="lazy"></button>
                     <figcaption>Citroën DS <span>London</span></figcaption>
                 </figure>
@@ -199,7 +199,7 @@
                     <button type="button" class="open-photo"><img src="images/home/shard-night-1067.webp" srcset="images/home/shard-night-560.webp 560w, images/home/shard-night-1067.webp 1067w" sizes="(max-width: 700px) 50vw, 25vw" width="1067" height="1389" alt="The Shard against a deep blue night sky, framed by branches" loading="lazy"></button>
                     <figcaption>The Shard at night <span>London</span></figcaption>
                 </figure>
-                <figure class="shot" style="--shape: 1.5">
+                <figure class="shot wide" style="--shape: 1.5">
                     <button type="button" class="open-photo"><img src="images/home/vinegar-yard-1600.webp" srcset="images/home/vinegar-yard-800.webp 800w, images/home/vinegar-yard-1600.webp 1600w" sizes="(max-width: 700px) 100vw, 50vw" width="1600" height="1067" alt="Graffiti-covered train carriage with giant ant sculptures at Vinegar Yard" loading="lazy"></button>
                     <figcaption>Vinegar Yard <span>London</span></figcaption>
                 </figure>
@@ -339,6 +339,17 @@
                 <input type="text" name="_gotcha" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
                 <button type="submit" class="btn">Send enquiry</button>
                 <p class="form-status" role="status" aria-live="polite"></p>
+                <!-- Shown once an enquiry has sent -->
+                <div class="sent-next">
+                    <ol class="steps">
+                        <li class="done"><span class="dot" aria-hidden="true"></span><strong>Tell us about it</strong></li>
+                        <li class="now"><span class="dot" aria-hidden="true"></span><strong>We check the airspace and price it</strong></li>
+                        <li><span class="dot" aria-hidden="true"></span><strong>We plan the flight</strong></li>
+                        <li><span class="dot" aria-hidden="true"></span><strong>We fly it</strong></li>
+                        <li><span class="dot" aria-hidden="true"></span><strong>You get the files</strong></li>
+                    </ol>
+                    <button type="button" class="send-another">Send another enquiry</button>
+                </div>
             </form>
         </section>
     </main>
@@ -457,12 +468,18 @@
                 contactForm.reset();
                 if (window.track) window.track('Enquiry sent', { form: 'contact' }, true);
                 statusEl.textContent = "Thanks, we've got it. We'll reply by email shortly.";
+                contactForm.classList.add('sent');
             } catch (err) {
                 console.error('Contact form failed:', err);
                 statusEl.textContent = `That didn’t send. Please email ${CONTACT_EMAIL} instead.`;
             } finally {
                 button.disabled = false;
             }
+        });
+        contactForm.querySelector('.send-another').addEventListener('click', () => {
+            contactForm.classList.remove('sent');
+            statusEl.textContent = '';
+            contactForm.elements.name.focus();
         });
     </script>
 
@@ -474,6 +491,6 @@
         };
     </script>
     <script src="chat.js" defer></script>
-    <script type="module" src="home.js"></script>
+    <script type="module" src="home.js" onerror="document.documentElement.classList.remove('flying')"></script>
 </body>
 </html>

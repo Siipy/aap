@@ -2,7 +2,7 @@
 // flight plans. The page's own script in index.html does the essentials (form, WhatsApp, menu),
 // so those keep working even if nothing here can run.
 
-import { createFlight, aim, seen } from './flight.js';
+import { createFlight, aim, seen, whole } from './flight.js';
 
 const root = document.documentElement;
 const find = (selector, from = document) => from.querySelector(selector);
@@ -157,7 +157,8 @@ function start3D() {
     const ground = {};                              // photos ready to fly over
     const pointer = { x: 0, y: 0, toX: 0, toY: 0 };
     const scenes = [];
-    let last = 0, queued = false;
+    const loaded = [];                              // kept so everything can be rebuilt if the browser drops the canvas
+    let last = 0, queued = false, asleep = false;
 
     const picture = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
     const wholeFile = async img => { img.loading = 'eager'; await img.decode(); return img; };
@@ -193,7 +194,7 @@ function start3D() {
 
         draw(s, now) {
             const lift = this.landed ? 1 - (1 - clamp((now - this.landed) / 3800)) ** 2.2 : 0;
-            const tall = shape() < 0.95, time = now / 1000;
+            const tall = shape() < 0.95, time = now / 1000, clear = fade(s, ...MIST_OPENS);
             if (s < HILL_FROM && ground.valley) {
                 const camera = between(VALLEY, s);
                 camera.z += (1 - lift) * 0.05;
@@ -201,14 +202,19 @@ function start3D() {
                 camera.y -= pointer.y * 0.012;
                 if (tall) { camera.yaw = 0; camera.x *= 0.4; camera.panX = -0.04 - 0.05 * s; } else camera.panX = 0.2;
                 flight.draw(ground.valley, camera, { clear: Math.min(lift, 1 - fade(s, ...MIST_CLOSES)), time });
+            } else if (s >= HILL_FROM && ground.horse && !tall) {
+                flight.draw(ground.horse, between(HILL, s), { clear, time });
             } else if (s >= HILL_FROM && ground.horse) {
-                flight.draw(ground.horse, between(HILL, s), { clear: fade(s, ...MIST_OPENS), time });
+                // an upright screen can't hold the whole horse, so pull back until it fits, with mist around it
+                const end = whole(ground.horse, shape(), 0.7, [0.515, 0.58], 0.24);
+                const camera = between([...HILL.slice(0, 3), { ...HILL[3], ...end }, { ...HILL[4], ...end }], s);
+                flight.draw(ground.horse, camera, { clear, time, fray: fade(s, 2.5, 3.1) });
             }
-            this.write(s, lift);
+            this.write(s, lift, tall);
             return lift < 1 || (s > MIST_CLOSES[0] && s < MIST_OPENS[1]);       // mist drifts, so keep drawing
         },
 
-        write(s, lift) {
+        write(s, lift, tall) {
             const lit = lift > 0.34 && s < 1.12;
             const gone = fade(s, 0.12, 0.6), below = 1 - fade(s, 1.6, 2), above = fade(s, 3.3, 3.7);
             this.valley.classList.toggle('lit', lit);
@@ -217,8 +223,8 @@ function start3D() {
             this.shade.style.opacity = fade(lift, 0.3, 0.75) * (1 - fade(s, 0.2, 0.9));
             show(this.fromGround, (1 - below) * (1 - fade(s, 2.5, 2.85)), 26 * below);
             show(this.fromAir, above, 30 * (1 - above));
-            this.airShade.style.opacity = above;
-            header.classList.toggle('on-paper', !lit && s < 3.15);
+            this.airShade.style.opacity = tall ? 0 : above;
+            header.classList.toggle('on-paper', !(lit && lift > 0.7) && (tall || s < 3.15));
         }
     };
     // Tabbing to a link in the opening text after it has faded brings it back
@@ -237,7 +243,7 @@ function start3D() {
     // moment, spot on the path, how close, and where on screen it should sit (across, up)
     const FOLLOW = {
         wide: [[0, 0.1, -0.06, -0.6, -0.5], [0.17, 0.12, -0.24, -0.6, -0.4], [0.38, 0.262, -0.4, -0.45, -0.1], [0.64, 0.596, -0.62, -0.3, 0], [0.84, 0.97, -0.85, -0.05, 0.3], [1, 0.5, -0.12, -0.3, 0]],
-        tall: [[0, 0.1, -0.05, -0.1, 0], [0.17, 0.12, -0.2, -0.1, 0.1], [0.38, 0.262, -0.42, -0.05, 0.42], [0.64, 0.596, -0.7, 0.05, 0.42], [0.84, 0.97, -1, 0.05, 0.42], [1, 0.6, -0.12, 0, 0.3]]
+        tall: [[0, 0.1, -0.05, -0.1, 0], [0.17, 0.12, -0.2, -0.1, 0.1], [0.38, 0.262, -0.42, -0.05, 0.42], [0.62, 0.596, -0.7, 0.05, 0.42], [0.8, 0.97, -1, 0.05, 0.42]]
     };
 
     const route = {
@@ -252,8 +258,10 @@ function start3D() {
             while (i > 0 && q < LIT[i][0]) i--;
             const lit = LIT[i][1] + (LIT[i + 1][1] - LIT[i][1]) * fade(q, LIT[i][0], LIT[i + 1][0]);
             const keys = FOLLOW[wide ? 'wide' : 'tall'].map(([at, t, z, across, up]) => ({ at, ...aim(g, shape(), along(t), z, across, up) }));
+            // an upright screen ends by pulling back to show the whole path, with mist around it
+            if (!wide) keys.push({ at: 0.94, z: 0, ...whole(g, shape(), 0.8, [0.44, 0.6], 0.36) }, { at: 1, z: 0, ...whole(g, shape(), 0.8, [0.44, 0.6], 0.36) });
             const camera = between(keys, q);
-            flight.draw(g, camera, { lit });
+            flight.draw(g, camera, { lit, fray: wide ? 0 : fade(q, 0.8, 0.9) });
 
             const done = q > 0.93 ? 4 : Math.max(0, STOPS.findLastIndex(stop => lit >= stop - 0.02));
             this.steps.forEach((li, n) => { li.className = n < done ? 'done' : n === done ? 'now' : ''; });
@@ -296,7 +304,9 @@ function start3D() {
         if (!shot.near || shot.asked) { wake(); return; }
         shot.asked = true;
         const [photo, depth] = await Promise.all([wholeFile(shot.img), picture(`images/depth/${e.target.dataset.depth}.webp`)]);
-        shot.ground = flight.ground({ photo, depth, far: 10 });
+        const build = () => { shot.ground = flight.ground({ photo, depth, far: 10 }); };
+        loaded.push(build);
+        build();
         wake();
     }), { rootMargin: '60% 0px' });
     shots.forEach(s => watch.observe(s.figure));
@@ -328,6 +338,7 @@ function start3D() {
 
     function frame(now) {
         queued = false;
+        if (asleep) return;
         const gap = Math.min(60, now - last || 16), ease = 1 - Math.exp(-gap / 220);
         last = now;
         let more = false;
@@ -360,7 +371,9 @@ function start3D() {
 
     const load = async (name, img, far, trail) => {
         const [photo, depth, path] = await Promise.all([wholeFile(img), picture(`images/depth/${name}.webp`), trail && picture(trail)]);
-        ground[name] = flight.ground({ photo, depth, trail: path, far });
+        const build = () => { ground[name] = flight.ground({ photo, depth, trail: path, far }); };
+        loaded.push(build);
+        build();
         wake();
     };
     const giveUp = err => { console.error('3D views are off:', err); root.classList.remove('flying'); };
@@ -376,7 +389,12 @@ function start3D() {
             if (opening.place !== null && opening.place < HILL_FROM) wake();
         }, { passive: true });
     }
-    canvas.addEventListener('webglcontextlost', giveUp);
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); asleep = true; });
+    canvas.addEventListener('webglcontextrestored', () => {
+        try { flight = createFlight(canvas); loaded.forEach(build => build()); } catch (err) { giveUp(err); return; }
+        asleep = false;
+        wake();
+    });
 
     load('valley', find('#valley-photo'), 14)
         .then(() => { opening.landed = performance.now(); return load('horse', find('#horse-photo'), 3); })
