@@ -53,6 +53,14 @@ Open ascotphotography.uk, click **Ask us a question** and send a test enquiry wi
 
 The facts it uses (services, area, hours, rules like "never quote prices") are in `SYSTEM_PROMPT` near the top of `index.ts`. Edit it there and push to main; GitHub redeploys it. Or ask Claude to do it.
 
+## The dashboard's functions
+
+The dashboard has two functions of its own, `enquiry-reply` (AI reply drafts and sending) and `admin-automations` (automatic emails). Their code is in the web2site repo, but they deploy from here, with the same token as the chat:
+
+**Actions** tab > **Deploy dashboard functions** > **Run workflow**. It takes the latest code from web2site, and it goes green in about a minute. Press it after merging a change to either of them. There's nothing to paste into Supabase, and "Verify JWT" stays off by itself.
+
+If it goes red, open the run to see why. The usual reason is that the token has expired: make a new one as in step 4, and paste it over the old `SUPABASE_ACCESS_TOKEN`.
+
 ## Turning it off
 
 Delete the two chat `<script>` tags near the bottom of `index.html`, or pause the function in Supabase. The contact form keeps working either way.
