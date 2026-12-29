@@ -1,0 +1,227 @@
+/* Service, guide and area pages.
+   Colours, header, footer, buttons and the dark call to action come from style.css. */
+
+.page a.btn { display: inline-block; text-decoration: none; }
+.page figcaption { display: block; padding-top: 10px; font-size: 14px; line-height: 1.45; color: var(--ink-soft); }
+.page figcaption a { color: inherit; text-underline-offset: 2px; }
+
+.page :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- Opening: words on the left, a drawing, map or photo on the right ---------- */
+
+.intro {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(28px, 4.5vw, 72px);
+    align-items: start;
+    padding: clamp(28px, 3.4vw, 48px) var(--gutter) clamp(48px, 6vw, 88px);
+}
+
+.trail { margin: 0 0 22px; font-size: 15px; color: var(--ink-soft); }
+.trail a { text-underline-offset: 3px; }
+
+.intro h1 {
+    font-size: clamp(38px, 4.3vw, 62px);
+    line-height: 1.05;
+    letter-spacing: -0.018em;
+    text-wrap: balance;
+}
+
+.intro .lede {
+    margin: 22px 0 28px;
+    max-width: 46ch;
+    font-size: clamp(18px, 1.4vw, 20px);
+    line-height: 1.5;
+    color: var(--ink-soft);
+}
+
+.intro-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 26px; margin: 0; }
+
+/* ---------- One topic per row: heading on the left, detail on the right ---------- */
+
+.part {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    gap: 20px clamp(28px, 4.5vw, 72px);
+    margin: 0 var(--gutter);
+    padding: clamp(36px, 4.4vw, 60px) 0;
+    border-top: 1px solid var(--rule);
+    scroll-margin-top: 64px;
+}
+
+.part h2 { font-size: clamp(27px, 2.5vw, 36px); line-height: 1.14; max-width: 15em; text-wrap: balance; }
+.part h3 { font-size: 23px; margin: 32px 0 8px; }
+
+.part-body > p { max-width: 66ch; margin: 0 0 16px; }
+.part-body > p:last-child { margin-bottom: 0; }
+.part-body a { text-underline-offset: 3px; }
+.part-body .quiet { color: var(--ink-soft); }
+
+/* Name and detail pairs */
+.rows { margin: 0; border-top: 1px solid var(--rule); }
+.rows > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+    gap: 2px 28px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--rule);
+}
+.rows dt { font-weight: 600; }
+.rows dd { margin: 0; color: var(--ink-soft); max-width: 60ch; }
+.part-body > p + .rows, .part-body > p + .key, .part-body > p + .table { margin-top: 26px; }
+.rows + p, .key + p, .table + p, .plain + p { margin-top: 22px !important; }
+
+/* Numbered lists that match the numbers on a drawing */
+.key { list-style: none; counter-reset: key; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.key li {
+    counter-increment: key;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 0 18px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--rule);
+}
+.key li::before {
+    content: counter(key);
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+}
+.key strong { display: block; font-weight: 600; }
+.key span { color: var(--ink-soft); max-width: 60ch; }
+
+.plain { margin: 0; padding: 0 0 0 1.1em; max-width: 64ch; }
+.plain li { margin: 0 0 8px; padding-left: 4px; }
+.plain li::marker { color: var(--accent); }
+
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { padding: 14px 22px 14px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+.table thead th { padding-top: 0; font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+.table tbody th { font-weight: 600; }
+.table td { color: var(--ink-soft); }
+
+.questions details { padding: 15px 0; border-bottom: 1px solid var(--rule); }
+.questions details:first-child { border-top: 1px solid var(--rule); }
+.questions summary { cursor: pointer; font-weight: 600; }
+.questions details p { margin: 10px 0 4px; max-width: 64ch; color: var(--ink-soft); }
+
+/* ---------- Drawings ---------- */
+
+.drawing svg { display: block; width: 100%; height: auto; background: #ebe7dd; }
+.drawing text { font-family: var(--sans); font-size: 15px; fill: var(--ink); }
+.drawing .mark { transform-box: fill-box; transform-origin: center; }
+.drawing .mark circle { fill: var(--accent); }
+.drawing .mark text { fill: #fff; font-size: 15px; font-weight: 600; text-anchor: middle; }
+
+/* ---------- Photos ---------- */
+
+.photo img { width: 100%; height: auto; }
+.photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0 0 30px; }
+.photos img { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; background: var(--rule); }
+
+/* ---------- Local map ---------- */
+
+.map-frame { position: relative; }
+.map-frame img { width: 100%; height: auto; background: #ebe7dd; }
+.map-frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map text {
+    font-family: var(--sans);
+    font-size: 15px;
+    text-anchor: middle;
+    fill: #4a463e;
+    paint-order: stroke;
+    stroke: #f1eee6;
+    stroke-width: 4px;
+    stroke-linejoin: round;
+}
+.map .a { font-size: 19px; font-weight: 600; fill: var(--ink); }
+.map .z { font-size: 16px; font-weight: 600; fill: #8f3712; }
+.map .g { font-size: 15px; font-style: italic; fill: #3f4b2a; }
+.map .r { font-size: 15px; font-style: italic; fill: var(--ink); }
+.map .zone { fill: var(--accent); fill-opacity: .17; stroke: var(--accent); stroke-width: 1.8; }
+.map .race { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-dasharray: 7 6; }
+.map .park { fill: url(#hatch); fill-opacity: .3; stroke: #4d5b34; stroke-width: 1; stroke-opacity: .5; }
+.map .course { fill: none; stroke: var(--ink); stroke-width: 1.4; }
+
+.map [hidden] { display: none; }
+#pin circle:first-child { fill: var(--ink); stroke: #fff; stroke-width: 3; }
+#pin circle:last-child { fill: #fff; }
+
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 12px 0 0; padding: 0; font-size: 14px; color: var(--ink-soft); }
+.legend li { display: flex; align-items: center; gap: 9px; }
+.legend i { flex: none; width: 22px; height: 14px; }
+.legend .l-zone { background: rgba(196, 80, 29, .22); border: 1.5px solid var(--accent); }
+.legend .l-race { border: 1.5px dashed var(--ink); }
+.legend .l-park { border: 1px solid #8a9374; background: repeating-linear-gradient(135deg, #a9b192 0 1.5px, transparent 1.5px 5px); }
+
+/* Postcode box on the drone guide */
+.check label { display: block; margin-bottom: 8px; font-weight: 600; }
+.check-row { display: flex; max-width: 440px; }
+.check input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 19px;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid var(--ink);
+    border-right: 0;
+    border-radius: 0;
+}
+.check input::placeholder { color: #8a877f; }
+.check .btn { padding: 12px 26px; }
+.check-note { margin: 10px 0 0; font-size: 14px; color: var(--ink-soft); }
+.check-result { max-width: 440px; margin-top: 18px; padding: 18px 20px; background: #fff; }
+.check-result strong { display: block; font-size: 19px; line-height: 1.35; font-weight: 600; }
+.check-result p { margin: 8px 0 0; }
+.check-result a { font-weight: 600; text-underline-offset: 3px; }
+
+.sources { columns: 2; column-gap: 40px; margin: 22px 0 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.45; }
+.sources li { break-inside: avoid; margin: 0 0 10px; }
+
+/* ---------- Footer links to every service ---------- */
+
+.footer-services {
+    flex: 0 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    padding-bottom: 18px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--rule);
+}
+
+@media (max-width: 960px) {
+    .intro { grid-template-columns: minmax(0, 1fr); }
+    .part { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 600px) {
+    .rows > div { grid-template-columns: minmax(0, 1fr); }
+
+    /* Tables become one block per place */
+    .table, .table tbody, .table tr, .table th, .table td { display: block; }
+    .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .table tr { padding: 14px 0; border-bottom: 1px solid var(--rule); }
+    .table tbody tr:first-child { border-top: 1px solid var(--rule); }
+    .table th, .table td { padding: 0; border: 0; }
+    .table td { margin-top: 4px; }
+
+    /* Drawings shrink to about a third, so their words and numbers grow to match */
+    .map .b, .map .g { display: none; }
+    .map text { font-size: 28px; stroke-width: 7px; }
+    .map .a { font-size: 33px; }
+    .map .z, .map .r { font-size: 28px; }
+    .map .zone, .map .race { stroke-width: 3px; }
+    .sources { columns: 1; }
+    .drawing .mark { transform: scale(1.75); }
+    .drawing .label { display: none; }
+}
