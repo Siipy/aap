@@ -54,10 +54,14 @@ viewer.addEventListener('touchend', e => {
 
 /* ---------- Film ---------- */
 
+// Small screens and people saving data get the lighter copy of a clip
+const light = innerWidth * (devicePixelRatio || 1) < 1300 || navigator.connection?.saveData === true;
+const clipOf = el => (light && el.dataset.small) || el.dataset.clip;
+
 const video = find('#stage-video');
 const toggle = find('#stage-toggle');
 const clips = all('.clips button');
-let wanted = !calm, onScreen = false;
+let wanted = !calm && !navigator.connection?.saveData, onScreen = false;
 const playIfWanted = () => { if (wanted && onScreen) video.play().catch(() => {}); else video.pause(); };
 const label = () => { toggle.textContent = video.paused ? 'Play' : 'Pause'; };
 ['play', 'pause'].forEach(e => video.addEventListener(e, label));
@@ -74,6 +78,29 @@ clips.forEach(button => button.addEventListener('click', () => {
     playIfWanted();
 }));
 new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; playIfWanted(); }, { threshold: 0.35 }).observe(video);
+new IntersectionObserver(([e], watch) => {
+    if (!e.isIntersecting) return;
+    video.poster = video.dataset.poster;
+    watch.disconnect();
+}, { rootMargin: '800px' }).observe(video);
+
+// The showreel, full size, from the button at the top
+const reel = find('#reel'), reelVideo = find('#reel-video');
+find('#watch-reel').addEventListener('click', e => {
+    if (!reel.showModal) return;                    // an old browser follows the link to the film section instead
+    e.preventDefault();
+    if (!reelVideo.src) {
+        reelVideo.poster = video.dataset.poster;
+        reelVideo.src = clipOf(reelVideo);
+    }
+    reelVideo.currentTime = 0;
+    reel.showModal();
+    reelVideo.play().catch(() => {});
+    if (window.track) window.track('Showreel opened');
+});
+find('#reel-close').addEventListener('click', () => reel.close());
+reel.addEventListener('click', e => { if (e.target.matches('.viewer-stage')) reel.close(); });
+reel.addEventListener('close', () => reelVideo.pause());
 
 /* ---------- Flight plans on the service cards ---------- */
 
@@ -193,11 +220,48 @@ function start3D() {
     ];
     const MIST_CLOSES = [0.9, 1.5], HILL_FROM = 1.47, MIST_OPENS = [1.47, 2.05];
 
+    // The White Horse photo is the first frame of this clip. Once the camera reaches the spot where the
+    // photo was taken, the clip fades in exactly on top of it, and the real drone flies on round the horse.
+    const orbit = {
+        video: find('#orbit'), toggle: find('#orbit-toggle'),
+        wanted: true, here: false, blocked: false, covers: false,
+
+        prepare() {
+            if (this.video.src || navigator.connection?.saveData) return;
+            this.video.src = clipOf(this.video);
+            this.video.preload = 'auto';
+            this.video.addEventListener('transitionend', () => { this.covers = this.video.classList.contains('on'); wake(); });
+            this.toggle.addEventListener('click', () => {
+                this.wanted = !this.wanted;
+                this.toggle.textContent = this.wanted ? 'Pause' : 'Play';
+                if (this.wanted) this.video.play().catch(() => {}); else this.video.pause();
+            });
+        },
+        arrive(camera) {
+            const [left, top] = seen(ground.horse, shape(), [0, 0, 1], camera), [right, bottom] = seen(ground.horse, shape(), [1, 1, 1], camera);
+            const w = canvas.clientWidth, h = canvas.clientHeight;
+            Object.assign(this.video.style, { left: `${left * w}px`, top: `${top * h}px`, width: `${(right - left) * w}px`, height: `${(bottom - top) * h}px` });
+            if (this.here || this.blocked || !this.video.src) return;
+            this.here = true;
+            const show = () => { if (this.here) [this.video, this.toggle].forEach(el => el.classList.add('on')); };
+            // play() waits for the clip to load. iPhones don't load any of it before that.
+            if (this.wanted) this.video.play().then(show, err => { this.blocked = err.name !== 'AbortError'; }); else show();
+        },
+        leave() {
+            if (!this.here) return;
+            this.here = this.covers = false;
+            [this.video, this.toggle].forEach(el => el.classList.remove('on'));
+            setTimeout(() => { if (!this.here) { this.video.pause(); this.video.currentTime = 0; } }, 500);
+        }
+    };
+
     const opening = {
+        away: () => orbit.leave(),
         section: find('.flight'), view: find('.flight-view'),
         valley: find('.valley'), words: find('.valley-text'), shade: find('.valley .shade'), cue: find('.cue'),
         fromGround: find('.from-ground'), fromAir: find('.from-air'), airShade: find('.horse .shade'),
         landed: 0,                                  // when the first photo was ready, which starts the mist lifting
+        skyline: Infinity,
 
         draw(s, now) {
             const lift = this.landed ? 1 - (1 - clamp((now - this.landed) / 3800)) ** 2.2 : 0;
@@ -209,29 +273,33 @@ function start3D() {
                 camera.y -= pointer.y * 0.012;
                 if (tall) { camera.yaw = 0; camera.x *= 0.4; camera.panX = -0.04 - 0.05 * s; } else camera.panX = 0.2;
                 flight.draw(ground.valley, camera, { clear: Math.min(lift, 1 - fade(s, ...MIST_CLOSES)), time });
-            } else if (s >= HILL_FROM && ground.horse && !tall) {
-                flight.draw(ground.horse, between(HILL, s), { clear, time });
             } else if (s >= HILL_FROM && ground.horse) {
                 // an upright screen can't hold the whole horse, so pull back until it fits, with mist around it
-                const end = whole(ground.horse, shape(), 0.7, [0.515, 0.58], 0.24);
+                const end = tall ? whole(ground.horse, shape(), 0.7, [0.515, 0.58], 0.24) : {};
                 const camera = between([...HILL.slice(0, 3), { ...HILL[3], ...end }, { ...HILL[4], ...end }], s);
-                flight.draw(ground.horse, camera, { clear, time, fray: fade(s, 2.5, 3.1) });
+                if (s >= HILL[3].at) orbit.arrive(camera); else orbit.leave();
+                // how far down the screen the top of the photo is, under the logo and under the menu
+                this.skyline = Math.max(...[[0.1, 0, 0], [0.9, 0, 0.11]].map(spot => seen(ground.horse, shape(), spot, camera)[1])) * canvas.clientHeight;
+                if (!orbit.covers) flight.draw(ground.horse, camera, { clear, time, fray: tall ? fade(s, 2.5, 3.1) : 0.6 * (1 - fade(s, 2.95, 3.55)) });
             }
+            if (s > MIST_CLOSES[0]) orbit.prepare();
+            if (s < HILL_FROM) orbit.leave();
             this.write(s, lift, tall);
             return lift < 1 || (s > MIST_CLOSES[0] && s < MIST_OPENS[1]);       // mist drifts, so keep drawing
         },
 
         write(s, lift, tall) {
             const lit = lift > 0.34 && s < 1.12;
-            const gone = fade(s, 0.12, 0.6), below = 1 - fade(s, 1.28, 1.62), above = fade(s, 3.3, 3.7);
+            const gone = fade(s, 0.12, 0.6), below = 1 - fade(s, 1.28, 1.62), above = fade(s, 3.4, 3.72);
             this.valley.classList.toggle('lit', lit);
             show(this.words, 1 - gone, -60 * gone);
             show(this.cue, fade(lift, 0.8, 1) * (1 - fade(s, 0.02, 0.2)));
             this.shade.style.opacity = fade(lift, 0.3, 0.75) * (1 - fade(s, 0.2, 0.9));
-            show(this.fromGround, (1 - below) * (1 - fade(s, 2.5, 2.85)), 26 * below);
+            const foot = this.fromGround.offsetTop + this.fromGround.offsetHeight;      // gone before the hill reaches it
+            show(this.fromGround, (1 - below) * (s < HILL_FROM ? 1 : fade(this.skyline, foot - 20, foot + 60)), 26 * below);
             show(this.fromAir, above, 30 * (1 - above));
             this.airShade.style.opacity = tall ? 0 : above;
-            header.classList.toggle('on-paper', !(lit && lift > 0.7) && (tall || s < 3.3));
+            header.classList.toggle('on-paper', !(lit && lift > 0.7) && (tall || s < HILL_FROM || this.skyline > 28));
         }
     };
     // Tabbing to a link in the opening text after it has faded brings it back
@@ -361,7 +429,7 @@ function start3D() {
         pointer.y += (pointer.toY - pointer.y) * ease;
         for (const scene of scenes) {
             const box = scene.section.getBoundingClientRect();
-            if (box.bottom < -40 || box.top > innerHeight) { scene.place = null; continue; }
+            if (box.bottom < -40 || box.top > innerHeight) { scene.place = null; scene.away?.(); continue; }
             const goal = -box.top / scene.view.offsetHeight;
             scene.place ??= goal;
             scene.place += (goal - scene.place) * (1 - Math.exp(-gap / 110));

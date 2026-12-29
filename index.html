@@ -98,7 +98,7 @@
                     <div class="valley-text">
                         <h1>Drone photography &amp; film, shot from Ascot.</h1>
                         <p>Property, events, construction and landscapes across Berkshire and the South East, plus anywhere else you need us.</p>
-                        <p class="actions"><a href="#contact" class="btn">Get a quote</a><a href="#work" class="quiet-link">See the work</a></p>
+                        <p class="actions"><a href="#contact" class="btn">Get a quote</a><a href="#film" class="quiet-link watch" id="watch-reel">Watch the showreel</a></p>
                     </div>
                     <p class="place">Great Langdale, Lake District</p>
                     <p class="cue" aria-hidden="true">Scroll to fly in</p>
@@ -106,12 +106,15 @@
 
                 <div class="horse">
                     <img id="horse-photo" class="ground-photo" src="images/home/horse-1600.webp" width="1600" height="900" alt="The Uffington White Horse, a long chalk figure cut into a green hillside, from the air" loading="lazy">
+                    <!-- The photo above is a frame of this clip, so the 3D view hands over to it without a jump (home.js) -->
+                    <video class="orbit" id="orbit" muted loop playsinline preload="none" data-clip="video/white-horse-1080.mp4" data-small="video/white-horse-720.mp4" aria-hidden="true" tabindex="-1"></video>
                     <div class="shade" aria-hidden="true"></div>
                     <h2 class="from-ground">From the ground it’s a&nbsp;strip of chalk.</h2>
                     <div class="from-air">
                         <p class="as-h2">From the air it’s a horse.</p>
                         <p>The Uffington White Horse is 111 metres long, about 3,000 years old, and only makes sense from above. So does a plot of land, a building site, or a house in its garden.</p>
                     </div>
+                    <button type="button" class="orbit-toggle" id="orbit-toggle">Pause</button>
                 </div>
             </div>
         </section>
@@ -144,18 +147,19 @@
         <section id="film" class="section section-dark film">
             <div class="film-head">
                 <h2>Film</h2>
-                <p>Shot in 4K. Pick a clip to play it.</p>
+                <p>Start with the showreel, or pick a clip.</p>
             </div>
             <ol class="clips">
-                <li><button type="button" data-clip="https://archive.org/download/0306_20250505/0306.mp4" aria-pressed="true">GWR train <span>Dorking</span></button></li>
-                <li><button type="button" data-clip="https://archive.org/download/0330_20250505/0330.mp4" aria-pressed="false">Intersection <span>Reading</span></button></li>
-                <li><button type="button" data-clip="https://archive.org/download/0333_20250505/0333.mp4" aria-pressed="false">Chalk horse <span>Uffington</span></button></li>
-                <li><button type="button" data-clip="https://archive.org/download/0505_20250505_20250505/0505.mp4" aria-pressed="false">Temple <span>Bangkok</span></button></li>
-                <li><button type="button" data-clip="https://archive.org/download/0506_20250505/0506.mp4" aria-pressed="false">Conrad Tower <span>Bangkok</span></button></li>
-                <li><button type="button" data-clip="https://archive.org/download/0507_20250505/0507.mp4" aria-pressed="false">Long-tail boat <span>Bangkok</span></button></li>
+                <li><button type="button" data-clip="video/reel-720.mp4" aria-pressed="true">Showreel <span>24 seconds</span></button></li>
+                <li><button type="button" data-clip="video/white-horse-720.mp4" aria-pressed="false">White Horse <span>Uffington</span></button></li>
+                <li><button type="button" data-clip="video/train.mp4" aria-pressed="false">GWR train <span>Dorking</span></button></li>
+                <li><button type="button" data-clip="video/roundabout.mp4" aria-pressed="false">Intersection <span>Reading</span></button></li>
+                <li><button type="button" data-clip="video/temple.mp4" aria-pressed="false">Temple <span>Bangkok</span></button></li>
+                <li><button type="button" data-clip="video/tower.mp4" aria-pressed="false">Conrad Tower <span>Bangkok</span></button></li>
+                <li><button type="button" data-clip="video/boat.mp4" aria-pressed="false">Long-tail boat <span>Bangkok</span></button></li>
             </ol>
             <div class="stage">
-                <video id="stage-video" muted loop playsinline preload="none" src="https://archive.org/download/0306_20250505/0306.mp4" aria-label="GWR train, Dorking"></video>
+                <video id="stage-video" muted loop playsinline preload="none" src="video/reel-720.mp4" data-poster="video/reel.webp" aria-label="Showreel, 24 seconds"></video>
                 <button type="button" class="stage-toggle" id="stage-toggle">Pause</button>
             </div>
         </section>
@@ -363,6 +367,17 @@
         <a href="#top">Back to top ↑</a>
     </footer>
 
+    <!-- Showreel, opened from the top of the page. It has no sound. -->
+    <dialog class="viewer" id="reel" aria-label="Showreel">
+        <div class="viewer-bar">
+            <p>Showreel</p>
+            <div><button type="button" id="reel-close">Close</button></div>
+        </div>
+        <div class="viewer-stage">
+            <video id="reel-video" controls muted loop playsinline preload="none" data-clip="video/reel-1080.mp4" data-small="video/reel-720.mp4"></video>
+        </div>
+    </dialog>
+
     <!-- Full-size photo viewer -->
     <dialog class="viewer" id="viewer" aria-label="Photo viewer">
         <div class="viewer-bar">
@@ -423,11 +438,24 @@
             toggle.textContent = 'Menu';
         }));
 
-        // Contact form -> email via Formspree
+        // Contact form
         const contactForm = document.getElementById('contact-form');
         const statusEl = contactForm.querySelector('.form-status');
         const CONTACT_EMAIL = 'hello@ascotphotography.uk';
         const formEndpoint = 'https://formspree.io/f/mljbyngv';
+        // The key is public by design: all it allows here is adding an enquiry (submit_enquiry in the web2site repo)
+        const DASHBOARD = { url: 'https://heeucijwwrmswehrhhyi.supabase.co/rest/v1/rpc/submit_enquiry', key: 'sb_publishable_gZzhCQRqSJFPXVeTNf9WBA_c4Sjsh9Q' };
+
+        async function post(url, headers, body) {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', ...headers },
+                body: JSON.stringify(body)
+            });
+            if (res.ok) return;
+            const result = await res.json().catch(() => ({}));
+            throw new Error(result.message || (result.errors || []).map(er => er.message).join(', ') || res.status);
+        }
 
         contactForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -441,30 +469,28 @@
                 return;
             }
 
+            const name = data.get('name').trim(), email = data.get('email').trim(), phone = data.get('phone').trim(), message = data.get('message').trim();
             const service = contactForm.elements.service;
-            const payload = {
-                name: data.get('name').trim(),
-                email: data.get('email').trim(),
-                phone: data.get('phone').trim() || 'Not given',
-                job: service.value ? service.options[service.selectedIndex].text : 'Not specified',
-                message: data.get('message').trim(),
-                _subject: `New enquiry from ${data.get('name').trim()} (ascotvisuals)`
-            };
+            const job = service.value ? service.options[service.selectedIndex].text : '';
 
             button.disabled = true;
             statusEl.textContent = 'Sending…';
 
+            // Each enquiry goes to two places, by email and to the dashboard's Enquiries tab. Either one
+            // getting through counts as sent, so they back each other up.
+            const ways = [
+                post(formEndpoint, {}, {
+                    name, email, phone: phone || 'Not given', job: job || 'Not specified', message,
+                    _subject: `New enquiry from ${name} (ascotvisuals)`
+                }),
+                post(DASHBOARD.url, { apikey: DASHBOARD.key }, {
+                    p_site: 'ascotvisuals', p_name: name, p_email: email, p_message: message, p_phone: phone || null, p_service: job || null
+                })
+            ];
+            ways.forEach(way => way.catch(err => console.warn('One copy of the enquiry was not saved:', err)));
+
             try {
-                const res = await fetch(formEndpoint, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (!res.ok) {
-                    const result = await res.json().catch(() => ({}));
-                    const reason = (result.errors || []).map(er => er.message).join(', ');
-                    throw new Error(reason || res.status);
-                }
+                await Promise.any(ways);
                 contactForm.reset();
                 if (window.track) window.track('Enquiry sent', { form: 'contact' }, true);
                 statusEl.textContent = "Thanks, we’ve got it. We’ll reply by email shortly.";

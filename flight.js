@@ -240,12 +240,13 @@ export function aim(ground, shape, point, z, across, up, low = false) {
     return { x: within(px - across * hw * dist, roomX), y: within(py - up * hh * dist, roomY, low ? -Infinity : -roomY), z };
 }
 
-// Where a spot appears for a level camera, from 0 to 1 across and down
-export function seen(ground, shape, point, { x, y, z, zoom = 1, panX = 0, panY = 0 }) {
-    const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape, zoom), dist = z - pz;
+// Where a spot appears on the canvas, from 0 to 1 across and down
+export function seen(ground, shape, point, { x, y, z, yaw = 0, pitch = 0, roll = 0, zoom = 1, panX = 0, panY = 0 }) {
+    const [px, py, pz] = spot(ground, point), [hw, hh] = frameOf(ground, shape, zoom), m = look(x, y, z, yaw, pitch, roll);
+    const [cx, cy, cz] = [0, 1, 2].map(i => m[i] * px + m[4 + i] * py + m[8 + i] * pz + m[12 + i]);
     return [
-        ((px - x) / dist - panX * (ground.lens[0] - hw)) / hw * 0.5 + 0.5,
-        0.5 - ((py - y) / dist - panY * (ground.lens[1] - hh)) / hh * 0.5
+        (cx / -cz - panX * (ground.lens[0] - hw)) / hw * 0.5 + 0.5,
+        0.5 - (cy / -cz - panY * (ground.lens[1] - hh)) / hh * 0.5
     ];
 }
 
