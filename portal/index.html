@@ -81,6 +81,17 @@
         .pay.paid p { color: var(--soft); margin: 0; }
         .help p { margin: 0 0 10px; color: var(--soft); font-size: 15px; }
         .help a { font-weight: 600; }
+        .facts { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0; }
+        .facts dt { color: var(--soft); }
+        .facts dd { margin: 0; }
+        .facts dd span { color: var(--soft); white-space: nowrap; }
+        .weather { display: flex; gap: 14px; align-items: center; margin-top: 16px; padding-top: 16px; border-top: 1px solid #eee9e0; }
+        .weather:not(:has(:not(:empty))) { display: none; }
+        .weather b { font: 500 30px var(--mono); }
+        .weather b:empty { display: none; }
+        .shoot small { display: block; margin-top: 8px; color: var(--soft); font-size: 13px; }
+        .shoot .move { margin: 16px 0 0; padding-top: 16px; border-top: 1px solid #eee9e0; color: var(--soft); font-size: 15px; }
+        .shoot .move a { color: var(--ink); font-weight: 600; }
         .photos { margin-top: 40px; }
         .photos-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
         .photos-head h3 { font-family: var(--serif); font-weight: 400; font-size: 26px; margin: 0; }
@@ -145,6 +156,13 @@
                 <ol class="steps" id="steps"></ol>
             </div>
             <div class="side" id="side" style="display:flex;flex-direction:column;gap:20px">
+                <div class="card shoot" id="shoot" hidden>
+                    <h3>Your shoot</h3>
+                    <dl class="facts" id="shootFacts"></dl>
+                    <div class="weather"><b id="shootTemp"></b><span id="shootSky"></span></div>
+                    <small id="shootCredit" hidden>Forecast from <a href="https://www.met.no/en" target="_blank" rel="noopener">MET Norway</a></small>
+                    <p class="move" id="shootMove">Need to move it? <a id="shootEmail" href="mailto:hello@ascotphotography.uk">Email us</a></p>
+                </div>
                 <div class="card pay" id="pay" hidden></div>
                 <div class="card help">
                     <h3>Questions?</h3>
@@ -180,6 +198,7 @@
 
     <footer class="mono"><span>ascotvisuals · Ascot, Berkshire</span><span>CAA-certified · Public liability insured</span><a href="../terms/">Terms</a></footer>
 
+    <script src="shoot.js"></script>
     <script>
         // Same database as the dashboard. The publishable key is meant to be public:
         // visitors can only look up one project by its exact code.
@@ -290,6 +309,7 @@
 
             $('gate').classList.add('small');
             $('proj').hidden = false;
+            if (window.showShoot) showShoot(data.code);
         }
 
         function showPayment(p) {
