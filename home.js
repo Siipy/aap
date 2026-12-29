@@ -125,11 +125,14 @@ let flight = null;
 if (root.classList.contains('flying')) {
     try { flight = createFlight(canvas); } catch (err) { console.error('3D views are off:', err); }
 }
-if (flight) {
-    start3D();
-} else {
-    // Plain photos: the header only has to turn solid once the first one is out of the way
+if (flight) start3D(); else plain();
+
+// Plain photos: the header only has to turn solid once the first one is out of the way
+function plain() {
     root.classList.remove('flying');
+    header.classList.remove('on-paper');
+    all('.flight [style], .route [style]').forEach(el => el.removeAttribute('style'));
+    all('.steps .now, .steps .done', find('.route')).forEach(li => li.removeAttribute('class'));
     const solid = () => header.classList.toggle('scrolled', scrollY > innerHeight * 0.6);
     solid();
     addEventListener('scroll', solid, { passive: true });
@@ -384,7 +387,12 @@ function start3D() {
         build();
         wake();
     };
-    const giveUp = err => { console.error('3D views are off:', err); root.classList.remove('flying'); };
+    const giveUp = err => {
+        if (!root.classList.contains('flying')) return;
+        console.error('3D views are off:', err);
+        asleep = true;
+        plain();
+    };
 
     measure();
     flight.clear();
