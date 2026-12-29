@@ -46,7 +46,6 @@
     margin: 0 var(--gutter);
     padding: clamp(36px, 4.4vw, 60px) 0;
     border-top: 1px solid var(--rule);
-    scroll-margin-top: 64px;
 }
 
 .part h2 { font-size: clamp(27px, 2.5vw, 36px); line-height: 1.14; max-width: 15em; text-wrap: balance; }
