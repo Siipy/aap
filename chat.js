@@ -63,7 +63,7 @@
             <textarea rows="1" maxlength="1200" placeholder="Type your question" aria-label="Your message"></textarea>
             <button class="btn" type="submit">Send</button>
         </form>
-        <p class="chat-foot">Chats are saved so we can follow up. Prefer email? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>`;
+        <p class="chat-foot">An AI (OpenAI) answers, and chats are saved so we can follow up. <a href="/privacy/">Privacy</a>. Prefer email? <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a></p>`;
 
     document.body.append(launch, panel);
 
