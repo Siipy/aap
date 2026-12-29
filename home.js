@@ -419,10 +419,11 @@ function start3D() {
     function frame(now) {
         queued = false;
         if (asleep) return;
-        // A computer that manages fewer than about 10 frames a second gets the plain photos instead.
-        // Only at the top of the page, where the two look the same, so nothing jumps.
-        lag = busy ? Math.max(0, lag + Math.min(now - last, 600) - 70) : 0;
-        if (lag > 900 && scrollY < innerHeight / 2) { giveUp('too slow on this device'); return; }
+        // A computer that can't get near 10 frames a second, once loading is over, gets the plain photos
+        // instead. Only at the top of the page, where the two look the same, so nothing jumps.
+        const settled = opening.landed && now > opening.landed + 500;
+        lag = busy && settled ? Math.max(0, lag + Math.min(now - last, 600) - 70) : 0;
+        if (lag > 1500 && scrollY < innerHeight / 2) { giveUp('too slow on this device'); return; }
         const gap = Math.min(60, now - last || 16), ease = 1 - Math.exp(-gap / 220);
         last = now;
         let more = false;
