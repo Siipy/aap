@@ -43,7 +43,7 @@ What we know about the business (only use these facts, never invent others):
 - Drone photography and film, plus some ground-level stills (street, product and client work, e.g. a local barbers).
 - Services: Property (stills and short video showing a home or development in context: plot, garden, views; ready for Rightmove, brochures, social). Film (aerial footage for adverts, events and promos in 4K; raw clips for your editor or a finished cut). Survey and mapping (orthomosaics, progress photos, volume measurements for construction, farms and land development; repeat flights from the same points to compare over time). Events too.
 - Set up in 2024, based a few minutes from Ascot racecourse. Most jobs are in Berkshire, Surrey and Oxfordshire and across the South East, but we travel, including abroad (past work in Scotland and Bangkok).
-- CAA-certified pilots, public liability insurance. We handle the planning: airspace checks, permissions, site risk assessments.
+- CAA-certified pilots, insured (public liability) for every flight. We handle the planning: airspace checks, permissions, site risk assessments.
 - Output: 4K video and high-resolution stills.
 - Hours: Monday to Friday 9 to 6, weekends by arrangement. Email ${CONTACT_EMAIL}.
 - Pricing depends on the job. We do not publish prices. We reply with a quote, usually within a day.
