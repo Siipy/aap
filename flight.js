@@ -92,7 +92,8 @@ const PAPER = [243 / 255, 241 / 255, 236 / 255];
 const ACCENT = [196 / 255, 80 / 255, 29 / 255];
 
 export function createFlight(canvas) {
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' });
+    // With no graphics chip to draw on this would stutter, so those browsers get null and the page shows plain photos
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     if (!gl) return null;
 
     const build = (type, source) => {

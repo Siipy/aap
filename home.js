@@ -193,6 +193,7 @@ function start3D() {
     const scenes = [];
     const loaded = [];                              // kept so everything can be rebuilt if the browser drops the canvas
     let last = 0, queued = false, asleep = false;
+    let busy = false, lag = 0;                      // drawing one frame after another, and how far behind it is
 
     const picture = async src => { const i = new Image(); i.src = src; await i.decode(); return i; };
     const wholeFile = async img => { img.loading = 'eager'; await img.decode(); return img; };
@@ -418,6 +419,10 @@ function start3D() {
     function frame(now) {
         queued = false;
         if (asleep) return;
+        // A computer that manages fewer than about 10 frames a second gets the plain photos instead.
+        // Only at the top of the page, where the two look the same, so nothing jumps.
+        lag = busy ? Math.max(0, lag + Math.min(now - last, 600) - 70) : 0;
+        if (lag > 900 && scrollY < innerHeight / 2) { giveUp('too slow on this device'); return; }
         const gap = Math.min(60, now - last || 16), ease = 1 - Math.exp(-gap / 220);
         last = now;
         let more = false;
@@ -440,6 +445,7 @@ function start3D() {
         if (opening.place !== null && opening.place < HILL_FROM) {
             more = more || Math.abs(pointer.toX - pointer.x) + Math.abs(pointer.toY - pointer.y) > 0.002;
         }
+        busy = more;
         if (more) wake();
     }
     function wake() {
@@ -457,7 +463,7 @@ function start3D() {
     };
     const giveUp = err => {
         if (!root.classList.contains('flying')) return;
-        console.error('3D views are off:', err);
+        console.warn('3D views are off:', err);
         asleep = true;
         plain();
     };
