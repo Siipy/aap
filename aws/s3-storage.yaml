@@ -1,0 +1,68 @@
+# Creates everything the s3-files function needs in AWS: one bucket and one limited user.
+# Used once, by hand: see S3-SETUP.md.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Photo and file storage for dylanalcoy.com and ascotphotography.uk
+
+Resources:
+  Files:
+    Type: AWS::S3::Bucket
+    # Deleting this stack never deletes the photos.
+    DeletionPolicy: RetainExceptOnCreate
+    UpdateReplacePolicy: Retain
+    Properties:
+      # Lets the policy below make gallery/ public. ACLs stay blocked.
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - https://dylanalcoy.com
+              - https://www.dylanalcoy.com
+              - https://ascotphotography.uk
+              - https://www.ascotphotography.uk
+            AllowedMethods: [GET, HEAD, PUT]
+            AllowedHeaders: ['*']
+            MaxAge: 3600
+
+  # Anyone can open website photos. clients/ is left out, so it stays private.
+  PublicGallery:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Files
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: PublicGallery
+            Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub '${Files.Arn}/gallery/*'
+
+  # The website's own login. It can only touch files in this bucket's two folders.
+  WebsiteUser:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: website-files
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource:
+                  - !Sub '${Files.Arn}/gallery/*'
+                  - !Sub '${Files.Arn}/clients/*'
+
+Outputs:
+  Bucket:
+    Description: Paste into the S3_BUCKET secret
+    Value: !Ref Files
+  Region:
+    Description: Paste into the S3_REGION secret
+    Value: !Ref AWS::Region
+  User:
+    Description: Create an access key for this user (IAM > Users)
+    Value: !Ref WebsiteUser

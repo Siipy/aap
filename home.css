@@ -382,6 +382,7 @@ html:not(.flying) .tracker .dot::after { counter-increment: step; content: count
 .home .contact { margin: 0; padding-inline: var(--gutter); }
 .contact-details li > span { color: var(--ink-soft); }
 .home .contact-details li { grid-template-columns: 96px 1fr; }
+.home .contact-intro > p a { color: var(--ink); text-underline-offset: 3px; }
 .home .contact-form { background: #fff; border: 1px solid var(--rule); border-radius: var(--round); padding: clamp(20px, 2.6vw, 36px); align-self: start; }
 .home .contact-form input, .home .contact-form select, .home .contact-form textarea {
     border: 1px solid var(--rule);
