@@ -1,4 +1,4 @@
-# Deploys the website chat and inbox functions to Supabase whenever they change on main.
+# Deploys the website chat, inbox and S3 file storage functions to Supabase whenever they change on main.
 # Needs one repo secret: SUPABASE_ACCESS_TOKEN (see CHAT-SETUP.md).
 name: Deploy chat functions
 
@@ -26,5 +26,9 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Deploy inbound-email
         run: supabase functions deploy inbound-email --project-ref heeucijwwrmswehrhhyi --no-verify-jwt --use-api --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Deploy s3-files
+        run: supabase functions deploy s3-files --project-ref heeucijwwrmswehrhhyi --no-verify-jwt --use-api --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
