@@ -365,6 +365,17 @@
             if (Math.abs(dx) > 50) openViewer(photoIndex + (dx < 0 ? 1 : -1));
         });
 
+        // While the viewer is open, the keyboard and screen readers can't reach the page behind it.
+        // Closing it goes back to the photo that opened it.
+        let openedFrom = -1;
+        const gridButtons = () => [...$('photoGrid').querySelectorAll('button')];
+        $('photoGrid').addEventListener('click', e => { openedFrom = gridButtons().indexOf(e.target.closest('button')); }, true);
+        new MutationObserver(() => {
+            const open = !$('viewer').hidden;
+            for (const part of document.body.children) if (part !== $('viewer')) part.inert = open;
+            if (!open) gridButtons()[openedFrom]?.focus();
+        }).observe($('viewer'), { attributes: true, attributeFilter: ['hidden'] });
+
         $('lookupForm').addEventListener('submit', e => { e.preventDefault(); lookUp($('codeInput').value); });
 
         // Links like /portal/?code=ABC123 open the project straight away.
