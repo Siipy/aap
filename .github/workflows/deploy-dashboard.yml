@@ -1,0 +1,34 @@
+# Deploys the two dashboard functions, enquiry-reply and admin-automations, to Supabase.
+# Their code is in the web2site repo. The button is here because this repo already has the
+# secret it needs: SUPABASE_ACCESS_TOKEN (see CHAT-SETUP.md).
+# It only runs when you press it: Actions > Deploy dashboard functions > Run workflow.
+name: Deploy dashboard functions
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-dashboard-functions
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Siipy/web2site
+          ref: main
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy enquiry-reply
+        run: supabase functions deploy enquiry-reply --project-ref heeucijwwrmswehrhhyi --no-verify-jwt --use-api --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Deploy admin-automations
+        run: supabase functions deploy admin-automations --project-ref heeucijwwrmswehrhhyi --no-verify-jwt --use-api --yes
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

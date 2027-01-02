@@ -8,6 +8,10 @@ on:
     paths: ['supabase/functions/**']
   workflow_dispatch:
 
+# One at a time, so when two changes are merged close together the newer one always finishes last.
+concurrency:
+  group: deploy-chat-functions
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
