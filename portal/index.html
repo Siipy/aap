@@ -12,6 +12,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://heeucijwwrmswehrhhyi.supabase.co">
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,500&family=Inter+Tight:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        // The links in here are private, so the visitor statistics get a name for each click, never the address.
+        addEventListener('click', e => {
+            const link = e.target.closest && e.target.closest('a[href^="http"]');
+            if (!link || link.host === location.host || link.dataset.track) return;
+            link.dataset.track = link.closest('#pay') ? 'Portal payment' : link.closest('#delivery, #viewer') ? 'Portal download' : 'Portal link';
+        }, true);
+    </script>
     <script src="/analytics.js" defer></script>
     <style>
         :root { --paper: #f3f1ec; --ink: #161616; --soft: #5c5a55; --rule: #d6d2c9; --dark: #121313; --accent: #c4501d; --ok: #2f7a4b;
@@ -38,7 +46,7 @@
         .gate p { color: var(--soft); margin: 0 0 28px; }
         .gate.small h1, .gate.small > .gate-box > p:not(.message) { display: none; }
         .lookup { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-        .lookup input { width: min(300px, 100%); height: 56px; padding: 0 18px; text-align: center; font: 500 22px var(--mono); letter-spacing: .14em; text-transform: uppercase; border: 1px solid var(--rule); background: #fff; border-radius: 999px; color: var(--ink); }
+        .lookup input { width: min(300px, 100%); height: 56px; padding: 0 18px; text-align: center; font: 500 20px var(--mono); letter-spacing: .06em; text-transform: uppercase; border: 1px solid var(--rule); background: #fff; border-radius: 999px; color: var(--ink); }
         .lookup input:focus { outline: 2px solid var(--accent); border-color: transparent; }
         .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: var(--ink); color: #fff; border: 0; border-radius: 999px; padding: 0 26px; min-height: 56px; font: 600 15px var(--sans); cursor: pointer; text-decoration: none; }
         .btn:disabled { opacity: .6; cursor: wait; }
@@ -206,7 +214,7 @@
                 headers: { apikey: DB.key, 'Content-Type': 'application/json' },
                 body: JSON.stringify({ p_code: code })
             });
-            if (!res.ok) throw new Error(`Lookup failed (${res.status})`);
+            if (!res.ok) throw Object.assign(new Error(`Lookup failed (${res.status})`), { status: res.status });
             const text = await res.text();
             return text ? JSON.parse(text) : null;
         }
@@ -229,7 +237,9 @@
                 }
             } catch (err) {
                 console.error(err);
-                showError('Something went wrong loading your project. Please try again in a minute.');
+                showError(err.status === 429
+                    ? 'Too many wrong codes have been tried, so shorter codes are paused for up to an hour. Please try again later, or reply to any of our emails.'
+                    : 'Something went wrong loading your project. Please try again in a minute.');
             } finally {
                 $('loading').hidden = true;
                 $('lookupBtn').disabled = false;
