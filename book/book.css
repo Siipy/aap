@@ -1,0 +1,116 @@
+/* The "Request a date" page. Colours, type and form fields come from ../style.css. */
+
+.book [hidden] { display: none; }
+.book-notes p { margin: 0; font-family: var(--serif); font-size: 22px; line-height: 1.4; max-width: 46ch; }
+.book-notes a { text-underline-offset: 4px; }
+
+.text-button {
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+.text-button:hover { color: var(--accent); }
+.book button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.book-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px clamp(40px, 6vw, 96px); align-items: start; }
+.book-col { display: grid; gap: 26px; }
+.book-col h2 { font-size: clamp(28px, 3vw, 36px); }
+
+/* ---------- Calendar ---------- */
+
+.cal-top { display: flex; justify-content: space-between; align-items: center; }
+.cal-top h3 { font-size: 22px; }
+.cal-move {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--rule);
+    background: none;
+    color: inherit;
+    font: 18px var(--sans);
+    cursor: pointer;
+}
+.cal-move:hover { border-color: var(--ink); }
+.cal-move:disabled { opacity: .3; cursor: default; border-color: var(--rule); }
+
+.cal table { width: calc(100% + 8px); margin: 10px -4px 0; table-layout: fixed; border-spacing: 4px; }
+.cal th { padding: 6px 0; font: 400 13px var(--sans); color: var(--ink-soft); }
+.cal td { padding: 0; }
+.cal td > * {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 50px;
+    font: 500 17px var(--sans);
+    font-variant-numeric: tabular-nums;
+}
+.cal td > span { color: #8f8a80; font-weight: 400; }
+.cal td > button { padding: 0; border: 1px solid var(--rule); background: #fff; color: var(--ink); cursor: pointer; }
+.cal td > button:hover { border-color: var(--ink); }
+.cal td > button.first { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.cal td > button.second { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cal-key { margin: 8px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+/* The two choices. The square on the left matches how the day looks in the calendar. */
+.picks { display: grid; gap: 8px; }
+.pick {
+    display: grid;
+    grid-template-columns: 14px 1fr;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--rule);
+    background: none;
+    color: inherit;
+    font: 16px/1.4 var(--sans);
+    text-align: left;
+    cursor: pointer;
+}
+.pick::before { content: ''; grid-row: span 2; width: 14px; height: 14px; border: 2px solid var(--ink); }
+#pick-first::before { background: var(--ink); }
+.pick span { font-size: 14px; color: var(--ink-soft); }
+.pick strong { font-weight: 500; }
+.pick:hover, .pick[aria-pressed="true"] { border-color: var(--ink); }
+.picks .text-button { margin-top: 4px; font-size: 14px; }
+
+/* ---------- Time of day ---------- */
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+.chips legend { margin-bottom: 10px; padding: 0; font-size: 14px; font-weight: 500; }
+.book-form .chips label { display: block; position: relative; cursor: pointer; }
+.book-form .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips span { display: block; padding: 10px 16px; border: 1px solid var(--rule); font-size: 15px; font-weight: 500; }
+.chips label:hover span { border-color: var(--ink); }
+.chips :checked + span { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.chips :focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips p { flex-basis: 100%; margin: 2px 0 0; font-size: 14px; color: var(--ink-soft); }
+
+/* ---------- Sending and the thank-you ---------- */
+
+.book-send { display: grid; gap: 14px; margin-top: 6px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.book-send p { margin: 0; }
+#book-summary { font-family: var(--serif); font-size: 20px; line-height: 1.4; }
+.book .form-status { color: var(--ink); }
+.book .form-status:empty { display: none; }
+.book .form-status a, .book-small a { color: var(--ink); text-underline-offset: 3px; }
+.book-small { font-size: 14px; color: var(--ink-soft); }
+
+.book-done:focus { outline: none; }
+.book-done h2 { font-size: clamp(32px, 4.5vw, 56px); }
+.book-asked { margin: 20px 0 48px; max-width: 50ch; font-family: var(--serif); font-size: 22px; line-height: 1.4; color: var(--ink-soft); }
+.book-done .book-small { margin: 48px 0 0; }
+#done-email { overflow-wrap: anywhere; color: var(--ink); }
+
+@media (max-width: 860px) {
+    .book-form { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+    .chips { display: grid; grid-template-columns: 1fr 1fr; }
+    .chips legend, .chips p { grid-column: 1 / -1; }
+    .chips span { padding: 11px 8px; text-align: center; }
+}

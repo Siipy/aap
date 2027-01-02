@@ -43,7 +43,7 @@ What we know about the business (only use these facts, never invent others):
 - Drone photography and film, plus some ground-level stills (street, product and client work, e.g. a local barbers).
 - Services: Property (stills and short video showing a home or development in context: plot, garden, views; ready for Rightmove, brochures, social). Film (aerial footage for adverts, events and promos in 4K; raw clips for your editor or a finished cut). Survey and mapping (orthomosaics, progress photos, volume measurements for construction, farms and land development; repeat flights from the same points to compare over time). Events too.
 - Set up in 2024, based a few minutes from Ascot racecourse. Most jobs are in Berkshire, Surrey and Oxfordshire and across the South East, but we travel, including abroad (past work in Scotland and Bangkok).
-- CAA-certified pilots, public liability insurance. We handle the planning: airspace checks, permissions, site risk assessments.
+- CAA-certified pilots, insured (public liability) for every flight. We handle the planning: airspace checks, permissions, site risk assessments.
 - Output: 4K video and high-resolution stills.
 - Hours: Monday to Friday 9 to 6, weekends by arrangement. Email ${CONTACT_EMAIL}.
 - Pricing depends on the job. We do not publish prices. We reply with a quote, usually within a day.
@@ -95,10 +95,10 @@ function json(body: unknown, status: number, headers: Record<string, string>) {
   return new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } });
 }
 
-function db(path: string, body: unknown, prefer = 'return=minimal') {
+function db(path: string, body?: unknown, prefer = 'return=minimal') {
   const headers: Record<string, string> = { apikey: SERVICE_KEY, 'Content-Type': 'application/json', Prefer: prefer };
   if (SERVICE_KEY.startsWith('eyJ')) headers.Authorization = `Bearer ${SERVICE_KEY}`;
-  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method: 'POST', headers, body: JSON.stringify(body) });
+  return fetch(`${SUPABASE_URL}/rest/v1/${path}`, body === undefined ? { headers } : { method: 'POST', headers, body: JSON.stringify(body) });
 }
 
 // Counts one message against a daily limit. Returns false once the limit is reached.
@@ -109,11 +109,16 @@ async function takeSlot(bucket: string, limit: number): Promise<boolean> {
 }
 
 async function visitorId(req: Request): Promise<string> {
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  // cf-connecting-ip is the reliable one: Supabase's own network fills it in.
+  const address = req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown';
+  // A home has one IPv4 address but millions of IPv6 ones, which all start with the same four groups.
+  const ip = address.split('::')[0].split(':').slice(0, 4).join(':') || address;
   const data = new TextEncoder().encode(`ascot-chat:${ip}:${new Date().toISOString().slice(0, 10)}`);
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
   return 'v:' + Array.from(hash.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
 }
+
+const isConversationId = (id: unknown): id is string => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id);
 
 function cleanMessages(input: unknown): ChatMessage[] | null {
   if (!Array.isArray(input) || input.length === 0) return null;
@@ -124,6 +129,22 @@ function cleanMessages(input: unknown): ChatMessage[] | null {
     if (content) out.push({ role: m.role, content });
   }
   return out.length && out[out.length - 1].role === 'user' ? out : null;
+}
+
+// The browser sends the whole conversation back each time. Our own side of it has to match the saved copy,
+// so the dashboard only ever shows what the chat really said.
+async function onlyOurReplies(messages: ChatMessage[], id: unknown): Promise<ChatMessage[]> {
+  let saved: ChatMessage[] = [];
+  if (isConversationId(id)) {
+    const res = await db(`chat_conversations?id=eq.${id}&select=transcript`);
+    if (!res.ok) {
+      console.error('Checking the conversation failed', res.status, await res.text());
+      return messages;   // better a working chat than none
+    }
+    saved = (await res.json())[0]?.transcript ?? [];
+  }
+  const ours = new Set(saved.filter(m => m.role === 'assistant').map(m => m.content.trim().slice(0, MAX_CHARS)));
+  return messages.filter(m => m.role === 'user' || ours.has(m.content));
 }
 
 // GPT-5 models love em dashes, which read as machine-written. Swap them for commas.
@@ -194,7 +215,7 @@ async function saveLead(args: Record<string, unknown>, transcript: ChatMessage[]
 
 // Keeps a copy of every conversation for the dashboard. Never stops the chat if it fails.
 async function saveConversation(id: unknown, transcript: ChatMessage[], hasLead: boolean) {
-  if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) return;
+  if (!isConversationId(id)) return;
   const row: Record<string, unknown> = { id, transcript, message_count: transcript.length, updated_at: new Date().toISOString() };
   if (hasLead) row.has_lead = true;
   const res = await db('chat_conversations?on_conflict=id', row, 'return=minimal,resolution=merge-duplicates').catch(err => err);
@@ -217,8 +238,8 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'Bad request' }, 400, headers);
   }
-  const messages = cleanMessages(body.messages);
-  if (!messages) return json({ error: 'Bad request' }, 400, headers);
+  const received = cleanMessages(body.messages);
+  if (!received) return json({ error: 'Bad request' }, 400, headers);
 
   try {
     // Per-visitor limit first, so one visitor can't use up the whole site's allowance.
@@ -229,6 +250,7 @@ Deno.serve(async (req) => {
       }, 200, headers);
     }
 
+    const messages = await onlyOurReplies(received, body.conversationId);
     const leadSent = body.leadSent === true;
     const system = leadSent
       ? `${SYSTEM_PROMPT}\n\nThis visitor's enquiry has already been sent. Do not take it again; if they want to add something, tell them to reply to our email or email ${CONTACT_EMAIL}.`
@@ -254,7 +276,7 @@ Deno.serve(async (req) => {
     return json({ reply, lead: result.ok ? result.lead : null }, 200, headers);
   } catch (err) {
     console.error(err);
-    // The detail helps with setup problems; it never contains keys.
-    return json({ error: 'Something went wrong', detail: String(err instanceof Error ? err.message : err).slice(0, 300) }, 500, headers);
+    // Only the start, such as "OpenAI 401", goes back to the page (for #chat-debug). The rest is in the function's logs.
+    return json({ error: 'Something went wrong', detail: String(err instanceof Error ? err.message : err).split(':')[0].slice(0, 80) }, 500, headers);
   }
 });

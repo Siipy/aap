@@ -1,9 +1,8 @@
 // Emails to hello@ascotphotography.uk: log them as enquiries, forward a copy to Dylan,
 // and send the sender a short AI first reply (same rules as the website chat).
 //
-// How mail gets here: Fasthosts keeps delivering hello@ to your normal mailbox and also
-// forwards a copy to your Resend inbound address. Resend then calls this function with an
-// "email.received" webhook. See INBOX-SETUP.md for the steps.
+// How mail gets here: the domain's MX record points at Resend, which calls this function with
+// an "email.received" webhook. See INBOX-SETUP.md for the steps.
 //
 // Deployed by GitHub (.github/workflows/deploy-chat.yml) with JWT verification off:
 // Resend can't log in, so every call is checked with the webhook's signing secret instead.
@@ -44,8 +43,8 @@ function serverKey(): string {
 }
 const SERVICE_KEY = serverKey();
 
-const DAILY_EMAIL_LIMIT = 80;        // shared with the enquiry replies: stays inside Resend's free plan
-const PER_SENDER_DAILY = 6;          // emails a day from one address before we stop handling them
+const DAILY_EMAIL_LIMIT = 60;        // Resend's free plan allows 100 a day, sent and received together; this leaves room for Dylan's own replies
+const PER_SENDER_DAILY = 10;         // emails a day from one address before we stop handling them
 const REPLY_GAP_DAYS = 7;            // at most one new-enquiry AI reply per address in this many days
 const MAX_AI_REPLIES = 3;            // AI replies in one email conversation, first reply included
 const FOLLOW_UP_DAYS = 30;           // a new email within this long of an enquiry is added to it
@@ -83,7 +82,8 @@ async function hash(text: string) {
 }
 
 const escHtml = (v: unknown) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-const firstName = (name: string) => (name || '').trim().split(/\s+/)[0] || 'there';
+// The name comes from the sender, so only greet them by it if it looks like one (not a link or a sentence).
+const firstName = (name: string) => (name || '').trim().match(/^\p{L}[\p{L}\p{M}'’-]{0,29}(?=\s|$)/u)?.[0] ?? 'there';
 const daysAgo = (n: number) => new Date(Date.now() - n * 864e5).toISOString();
 
 // ---------- webhook signature (Resend uses Svix) ----------
@@ -180,6 +180,15 @@ function isOwnAddress(email: string) {
   const domain = email.split('@')[1] ?? '';
   const fromAddr = parseFrom(EMAIL_FROM).email;
   return email === FORWARD_TO.toLowerCase() || email === fromAddr || OWN_DOMAINS.some(d => domain === d || domain.endsWith('.' + d));
+}
+
+// Did this really come from the address it says? The receiving mail server checks, so the sender can't fake the
+// result. SPF only vouches for the return address, so that has to be at the same domain.
+export function senderProven(auth: Row | null | undefined, from: string, returnPath = ''): boolean {
+  if (!auth) return true;   // nothing to go by: Resend only leaves it out for old emails
+  if (auth.dmarc === 'fail') return false;
+  const domain = `.${from.split('@')[1]}`, returnDomain = `.${addrOf(returnPath).split('@')[1] ?? ''}`;
+  return auth.dmarc === 'pass' || auth.dkim === 'pass' || (auth.spf === 'pass' && returnDomain.endsWith(domain));
 }
 
 async function getEmail(id: string): Promise<Row> {
@@ -311,7 +320,7 @@ export function safeReply(text: string, fallback = FALLBACK_REPLY, senderName = 
   const t = (text || '').trim();
   if (!t || t.length > 900) return fallback;
   const banned = [
-    /[£$€]|\b\d+\s?(gbp|pounds?|quid|k)\b|\bprice|\bcost|\bcharge|\bfee|\brate\b|discount|free of charge|\bdeposit/i,
+    /[£$€]|\b(?![48]k)\d+\s?(gbp|pounds?|quid|k)\b|\bprice|\bcost|\bcharge|\bfees?\b|\brate\b|discount|free of charge|\bdeposit/i,
     /\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+\d|\b\d{1,2}(st|nd|rd|th)\b|\b\d{1,2}[/.-]\d{1,2}\b|tomorrow|next week|this week|available on|availability/i,
     /\bcaa\b|insur|licen[cs]e|certif|permit|guarantee|promise/i,
     /https?:\/\/|www\./i,
@@ -342,8 +351,8 @@ function brandedEmail(preheader: string, text: string) {
 </body></html>`;
 }
 
-async function send(payload: Row) {
-  if (!(await takeSlot('emails', DAILY_EMAIL_LIMIT))) throw new Error(`daily email limit (${DAILY_EMAIL_LIMIT}) reached`);
+async function send(payload: Row, counted = true) {
+  if (counted && !(await takeSlot('emails', DAILY_EMAIL_LIMIT))) throw new Error(`daily email limit (${DAILY_EMAIL_LIMIT}) reached`);
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_API_KEY}`, 'Content-Type': 'application/json' },
@@ -366,12 +375,25 @@ async function sendAutoReply(to: string, name: string, subject: string, messageI
   return text;
 }
 
+// Tells Dylan about an email that didn't get through to them. Not counted, because the daily limit may be the reason.
+async function warnDylan(problem: string) {
+  try {
+    if (!(await takeSlot(`warned:${await hash(problem)}`, 1)) || !(await takeSlot('inbound-warnings', 5))) return;
+    await send({
+      to: [FORWARD_TO],
+      subject: '[hello@] Check Resend for an email',
+      text: `${problem}\n\nYou can read it in Resend, under Emails > Receiving. You get at most 5 of these warnings a day, so look for others there too.`,
+      headers: { 'X-Ascot-Inbox': 'warning', 'Auto-Submitted': 'auto-generated' },
+    }, false);
+  } catch (err) { console.error('Warning failed', err); }
+}
+
 async function forwardToDylan(o: { from: string; name: string; subject: string; body: string; heading: string; notes: string[]; attachments: number }) {
   const intro = [
     o.heading,
     ...o.notes,
     `Open the dashboard: ${DASHBOARD}`,
-    o.attachments ? `It had ${o.attachments} attachment${o.attachments === 1 ? '' : 's'}: see the original in your hello@ mailbox.` : '',
+    o.attachments ? `It had ${o.attachments} attachment${o.attachments === 1 ? '' : 's'}: open the original in Resend, under Emails > Receiving.` : '',
     'Reply to this email to answer them directly.',
   ].filter(Boolean).join('\n');
   const text = `${intro}\n\n---------- Their email ----------\nFrom: ${o.name ? `${o.name} <${o.from}>` : o.from}\nSubject: ${o.subject}\n\n${o.body}`;
@@ -389,38 +411,58 @@ async function forwardToDylan(o: { from: string; name: string; subject: string; 
 async function handle(emailId: string, logId: string, event: Row) {
   const log = (fields: Row) => db(`inbound_emails?id=eq.${logId}`, 'PATCH', fields, 'return=minimal');
 
-  if (!(await takeSlot('inbound', INBOUND_DAILY_LIMIT))) return log({ outcome: 'limit', note: `over ${INBOUND_DAILY_LIMIT} emails today` });
-
+  await takeSlot('emails', DAILY_EMAIL_LIMIT);   // this one counts too
   const email = await getEmail(emailId);
   const h = headerMap(email.headers);
   const parsed = parseFrom(h['from'] || String(email.from ?? event.from ?? ''));
   const from = parsed.email || String(event.from ?? '').toLowerCase();
   const subject = String(email.subject ?? event.subject ?? '').trim().slice(0, 300);
   const fullText = String(email.text || '').trim() || htmlToText(String(email.html || ''));
-  const body = (newPart(fullText) || fullText).slice(0, 6000);
+  const message = (newPart(fullText) || fullText).slice(0, 6000);
   const attachments = Array.isArray(email.attachments) ? email.attachments.length : 0;
+  // Some people send only a photo or a plan, or put it all in the subject.
+  const body = message || (attachments ? '(No message, only attachments)' : '(No message)');
   await log({ from_email: from, from_name: parsed.name || null, subject });
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(from)) return log({ outcome: 'automatic', note: 'no usable sender address' });
   if (isOwnAddress(from)) return log({ outcome: 'own address', note: 'sent from one of our own addresses (loop guard)' });
+  const proven = senderProven(email.authentication, from, h['return-path']);
+  const UNPROVEN = 'No automatic reply, because the sender could not be confirmed.';
+  // Sends Dylan a copy. Returns when it went, or null if it couldn't be sent.
+  const forward = async (heading: string, notes: string[]): Promise<string | null> => {
+    if (!proven) notes = ["Careful: we couldn't confirm that this really came from that address. Check with them another way before you act on it.", ...notes];
+    try {
+      await forwardToDylan({ from, name: parsed.name, subject, body, attachments, heading, notes });
+      return new Date().toISOString();
+    } catch (err) {
+      console.error('Forward failed', err);
+      await warnDylan(`An email from ${from} ("${subject}") came in, but the copy to you couldn't be sent (${String(err instanceof Error ? err.message : err).slice(0, 200)}).`);
+      return null;
+    }
+  };
   // Filtered mail isn't answered or logged as an enquiry, but a copy still goes to Dylan so nothing is lost.
   const passOn = async (outcome: string, note: string, label: string) => {
-    let forwarded: string | null = null;
-    if (FORWARD_SKIPPED && body) {
-      try {
-        await forwardToDylan({ from, name: parsed.name, subject, body, attachments, heading: label, notes: [`Not added to the dashboard and no automatic reply (${note}).`] });
-        forwarded = new Date().toISOString();
-      } catch (err) { console.error('Forward failed', err); }
-    }
+    const wanted = FORWARD_SKIPPED && message;
+    const forwarded = wanted ? await forward(label, [`Not added to the dashboard and no automatic reply (${note}).`]) : null;
     return log({ outcome, note: note.slice(0, 300), forwarded_at: forwarded });
   };
+
+  const overLimit = async (what: string) => {
+    await warnDylan(`More than ${what} came in to hello@ today, so any more are only in Resend.`);
+    return log({ outcome: 'limit', note: `over ${what} today` });
+  };
+
+  // Each sender's own limit comes first, so one of them can't use up the day for everyone else.
+  if (!(await takeSlot(`in:${await hash(from)}`, PER_SENDER_DAILY))) return overLimit(`${PER_SENDER_DAILY} emails from ${from}`);
+  if (!(await takeSlot('inbound', INBOUND_DAILY_LIMIT))) return overLimit(`${INBOUND_DAILY_LIMIT} emails`);
   const auto = automatedReason(from, subject, h);
   if (auto) return passOn('automatic', auto, 'Automatic email to hello@ (out of office, bounce, newsletter or no-reply sender).');
-  if (!(await takeSlot(`in:${await hash(from)}`, PER_SENDER_DAILY))) return log({ outcome: 'limit', note: `over ${PER_SENDER_DAILY} emails today from this sender` });
-  if (!body) return log({ outcome: 'automatic', note: 'empty email' });
+  if (!message && !subject && !attachments) return log({ outcome: 'automatic', note: 'empty email' });
 
   // Already talking to them? Add it to that enquiry and pass it on, no automatic reply.
-  const recent = await one(`chat_leads?email=ilike.${encodeURIComponent(from)}&created_at=gt.${daysAgo(FOLLOW_UP_DAYS)}&order=created_at.desc&limit=1&select=*`);
+  // ilike isn't exact (_ stands for any character), so the address is compared again here.
+  const leads: Row[] = await db(`chat_leads?email=ilike.${encodeURIComponent(from)}&created_at=gt.${daysAgo(FOLLOW_UP_DAYS)}&order=created_at.desc&select=*`);
+  const recent = leads.find(l => String(l.email).trim().toLowerCase() === from);
   if (recent) return followUp(recent);
 
   // A reply to one of our emails. While basic details are missing, the AI keeps the conversation
@@ -431,17 +473,17 @@ async function handle(emailId: string, logId: string, event: Row) {
     const history: Row[] = Array.isArray(lead.transcript) ? lead.transcript : [];
     const aiTurns = history.filter(m => m.role === 'assistant').length;
     const done = history.some(m => m.role === 'assistant' && m.done);
-    const latest = `${subject ? subject + '\n\n' : ''}${body}`.slice(0, 4000);
+    const latest = `${proven ? '' : '(Sender not confirmed)\n\n'}${subject ? subject + '\n\n' : ''}${body}`.slice(0, 4000);
     const transcript = [...history, { role: 'user', content: latest }];
 
     let stopNote = '';
-    if (lead.channel !== 'email') stopNote = 'This enquiry came from the website, so the AI leaves it to you.';
+    if (!proven) stopNote = UNPROVEN;
+    else if (lead.channel !== 'email') stopNote = 'This enquiry came from the website, so the AI leaves it to you.';
     else if (done) stopNote = 'The AI already has the basic details and handed over to you.';
     else if (aiTurns >= MAX_AI_REPLIES) stopNote = `The AI has already sent ${MAX_AI_REPLIES} replies.`;
     else if (sentByDylan || lead.status === 'replied' || lead.status === 'closed') stopNote = 'You have already replied, so the AI stays out of it.';
     else if (settings.email_auto_reply === false) stopNote = 'Automatic replies are switched off.';
     else if (!OPENAI_API_KEY) stopNote = 'No OpenAI key, so no automatic reply.';
-    else if (email.authentication?.dkim === 'fail' && email.authentication?.dmarc === 'fail') stopNote = 'The sender could not be verified, so no automatic reply.';
     else if (!(await takeSlot('inbound-replies', AUTO_REPLY_DAILY_LIMIT))) stopNote = `Over ${AUTO_REPLY_DAILY_LIMIT} automatic replies today, so none was sent.`;
 
     const update: Row = { status: lead.status === 'closed' ? 'closed' : 'new' };
@@ -472,15 +514,8 @@ async function handle(emailId: string, logId: string, event: Row) {
     }
     await db(`chat_leads?id=eq.${lead.id}`, 'PATCH', { ...update, transcript }, 'return=minimal');
 
-    let forwarded: string | null = null;
-    try {
-      await forwardToDylan({
-        from, name: parsed.name, subject, body, attachments,
-        heading: 'A follow-up email on an open enquiry. It has been added to the enquiry in your dashboard.',
-        notes: [replyText ? `The AI replied:\n\n${replyText}` : '', stopNote].filter(Boolean),
-      });
-      forwarded = new Date().toISOString();
-    } catch (err) { console.error('Forward failed', err); }
+    const forwarded = await forward('A follow-up email on an open enquiry. It has been added to the enquiry in your dashboard.',
+      [replyText ? `The AI replied:\n\n${replyText}` : '', stopNote].filter(Boolean));
     return log({ outcome: 'follow-up', lead_id: lead.id, replied_at: repliedAt, forwarded_at: forwarded, note: stopNote.slice(0, 300) || null });
   }
 
@@ -511,11 +546,10 @@ async function handle(emailId: string, logId: string, event: Row) {
   let replyText = '';
   let repliedAt: string | null = null;
   const settings = (await one('ai_settings?id=eq.1&select=email_auto_reply').catch(() => null)) ?? {};
-  const authFailed = email.authentication?.dkim === 'fail' && email.authentication?.dmarc === 'fail';
   const repliedBefore = await one(`inbound_emails?from_email=eq.${encodeURIComponent(from)}&replied_at=gt.${daysAgo(REPLY_GAP_DAYS)}&select=id`);
-  if (ai.kind !== 'enquiry') replyNote = 'Not a new enquiry, so no automatic reply was sent.';
+  if (!proven) replyNote = UNPROVEN;
+  else if (ai.kind !== 'enquiry') replyNote = 'Not a new enquiry, so no automatic reply was sent.';
   else if (settings.email_auto_reply === false) replyNote = 'Automatic replies are switched off.';
-  else if (authFailed) replyNote = 'The sender could not be verified (DKIM and DMARC failed), so no automatic reply was sent.';
   else if (repliedBefore) replyNote = `They already had an automatic reply in the last ${REPLY_GAP_DAYS} days.`;
   else if (!(await takeSlot('inbound-replies', AUTO_REPLY_DAILY_LIMIT))) replyNote = `Over ${AUTO_REPLY_DAILY_LIMIT} automatic replies today, so none was sent.`;
   else {
@@ -533,19 +567,13 @@ async function handle(emailId: string, logId: string, event: Row) {
     }
   }
 
-  let forwarded: string | null = null;
-  try {
-    await forwardToDylan({
-      from, name: parsed.name, subject, body, attachments,
-      heading: ai.kind === 'enquiry' ? `New email enquiry${ai.summary ? `: ${ai.summary}` : ''}` : `New email to hello@${ai.summary ? `: ${ai.summary}` : ''}`,
-      notes: [
-        'It is saved in your Enquiries tab (tagged email), with an AI draft reply and quote.',
-        replyText ? `They got this automatic first reply:\n\n${replyText}` : replyNote,
-        aiNote,
-      ].filter(Boolean),
-    });
-    forwarded = new Date().toISOString();
-  } catch (err) { console.error('Forward failed', err); }
+  const forwarded = await forward(
+    ai.kind === 'enquiry' ? `New email enquiry${ai.summary ? `: ${ai.summary}` : ''}` : `New email to hello@${ai.summary ? `: ${ai.summary}` : ''}`,
+    [
+      'It is saved in your Enquiries tab (tagged email), with an AI draft reply and quote.',
+      replyText ? `They got this automatic first reply:\n\n${replyText}` : replyNote,
+      aiNote,
+    ].filter(Boolean));
 
   await log({ outcome: ai.kind === 'enquiry' ? 'enquiry' : 'other', lead_id: lead.id, replied_at: repliedAt, forwarded_at: forwarded, note: [replyNote, aiNote].filter(Boolean).join(' ').slice(0, 300) || null });
 }
@@ -581,6 +609,7 @@ Deno.serve(async (req) => {
   const work = handle(emailId, logId, data).catch(async err => {
     console.error('Inbound email failed', err);
     await db(`inbound_emails?id=eq.${logId}`, 'PATCH', { outcome: 'failed', note: String(err instanceof Error ? err.message : err).slice(0, 300) }, 'return=minimal').catch(() => null);
+    await warnDylan(`An email from ${data.from || 'someone'} ("${data.subject || 'no subject'}") couldn't be processed.`);
   });
   // Answer Resend straight away and finish in the background.
   // @ts-ignore EdgeRuntime is provided by Supabase
