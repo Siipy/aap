@@ -323,7 +323,8 @@ function start3D() {
     };
 
     const route = {
-        section: find('.route'), view: find('.route-view'),
+        away() { this.numbers.classList.remove('on'); },
+        section: find('.route'), view: find('.route-view'), numbers: find('.pins'),
         steps: all('.tracker .steps li'), pins: all('.pins span'), marker: find('.marker'), ring: find('.ring'), percent: find('.ring span'),
 
         draw(s) {
@@ -335,8 +336,9 @@ function start3D() {
             const lit = LIT[i][1] + (LIT[i + 1][1] - LIT[i][1]) * fade(q, LIT[i][0], LIT[i + 1][0]);
             const keys = FOLLOW[wide ? 'wide' : 'tall'].map(([at, t, z, across, up]) => ({ at, ...aim(g, shape(), along(t), z, across, up, !wide) }));
             if (!wide) {
-                // an upright screen starts and ends far enough back to show the whole path above the card
-                const all = whole(g, shape(), 0.8, [0.44, 0.6], 0.36);
+                // an upright screen starts and ends far enough back to show the whole path above the card.
+                // Until the card reaches its place, the photo comes up the screen with it.
+                const all = whole(g, shape(), 0.8, [0.44, 0.6], 0.36 + 1.3 * Math.min(0, s));
                 keys.unshift({ at: 0, ...all }, { at: 0.13, ...all });
                 keys.push({ at: 0.95, ...all }, { at: 1, ...all });
             }
@@ -355,6 +357,7 @@ function start3D() {
             this.pins.forEach((pin, n) => { pin.className = n < done ? 'done' : n === done ? 'now' : ''; put(pin, STOPS[n]); });
             put(this.marker, lit);
             this.marker.style.opacity = STOPS.some(stop => Math.abs(lit - stop) < 0.022) ? 0 : 1;
+            this.numbers.classList.add('on');
             return false;
         }
     };
@@ -480,7 +483,7 @@ function start3D() {
             if (opening.place !== null && opening.place < HILL_FROM) wake();
         }, { passive: true });
     }
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); asleep = true; });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); asleep = true; route.away(); });
     canvas.addEventListener('webglcontextrestored', () => {
         try { flight = createFlight(canvas); loaded.forEach(build => build()); } catch (err) { giveUp(err); return; }
         asleep = false;
